@@ -1,0 +1,100 @@
+# MTG Deck Builder
+
+Plataforma para catalogar coleções pessoais de Magic: The Gathering, identificar cartas por câmera e apoiar a construção de decks.
+
+## Objetivos
+
+- Manter coleções digitais vinculadas a perfis de usuário.
+- Consultar dados de cartas e impressões na API pública da Scryfall.
+- Reconhecer cartas por meio de captura contínua de vídeo.
+- Construir e validar decks, inicialmente com foco em Commander.
+- Evoluir para recomendações baseadas na coleção e em dados externos.
+
+## Arquitetura inicial
+
+Monorepo com npm workspaces. O backend principal é um monólito modular em NestJS; o reconhecimento visual é um serviço Python independente, com API e ciclo de execução próprios.
+
+| Projeto | Tecnologia | Responsabilidade |
+| --- | --- | --- |
+| `apps/web` | Next.js, React, TypeScript e SCSS | Interface web e captura de câmera |
+| `apps/api` | NestJS e TypeScript | API, usuários, coleções, decks e integrações |
+| `services/card-recognition` | Python e FastAPI | Detecção e identificação de cartas |
+| PostgreSQL | Banco relacional | Persistência |
+| Redis | Cache e infraestrutura futura de filas | Processamento assíncrono |
+
+## Estrutura
+
+```text
+apps/
+  api/                    # API NestJS
+  web/                    # Aplicação Next.js
+services/
+  card-recognition/       # Serviço Python independente
+packages/
+  shared-types/           # Contratos compartilháveis
+  mtg-domain/             # Tipos e regras do domínio MTG
+docs/
+  architecture/
+  decisions/
+infrastructure/
+  docker/
+```
+
+## Pré-requisitos
+
+- Node.js LTS e npm
+- Python 3.11+
+- Docker e Docker Compose
+
+## Desenvolvimento
+
+Instale as dependências JavaScript na raiz:
+
+```bash
+npm install
+```
+
+Inicie os serviços de infraestrutura:
+
+```bash
+docker compose up -d postgres redis
+```
+
+Inicie a API:
+
+```bash
+npm run dev:api
+```
+
+Inicie o frontend:
+
+```bash
+npm run dev:web
+```
+
+O serviço Python possui ambiente e dependências próprios. Consulte [services/card-recognition/README.md](services/card-recognition/README.md).
+
+## Serviços locais
+
+| Serviço | URL |
+| --- | --- |
+| Web | http://localhost:3000 |
+| API | http://localhost:3001/api |
+| API docs | http://localhost:3001/api/docs |
+| Recognition | http://localhost:8000 |
+| Recognition docs | http://localhost:8000/docs |
+| PostgreSQL | localhost:5432 |
+| Redis | localhost:6379 |
+
+## Princípios de arquitetura
+
+- Começar com um monólito modular para regras de negócio.
+- Manter reconhecimento visual isolado no serviço Python.
+- Usar contratos HTTP explícitos entre serviços.
+- Não enviar cada frame de vídeo para uma fila: a captura será contínua, com amostragem e controle de frequência.
+- Exigir confirmação do usuário antes de adicionar uma identificação à coleção.
+- Tratar a Scryfall como fonte externa de dados, respeitando suas políticas de uso e limites.
+
+## Status
+
+Fundação inicial do monorepo. Funcionalidades de domínio, persistência, autenticação, integração Scryfall e reconhecimento real serão implementadas incrementalmente.
