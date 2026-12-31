@@ -54,10 +54,24 @@ Instale as dependências JavaScript na raiz:
 npm install
 ```
 
-Inicie os serviços de infraestrutura:
+Configure as variáveis de ambiente e inicie a infraestrutura:
 
 ```bash
+cp .env.example .env
 docker compose up -d postgres redis
+```
+
+Instale as dependências JavaScript na raiz (também necessário após alterações nos workspaces):
+
+```bash
+npm install
+```
+
+Gere o Prisma Client e aplique a migration inicial. Execute os comandos na raiz do repositório:
+
+```bash
+npm run db:generate --workspace=@mtg-deck-builder/api
+DATABASE_URL=postgresql://mtg:mtg_local_dev@localhost:5432/mtg_deck_builder npm run db:migrate --workspace=@mtg-deck-builder/api -- --name init
 ```
 
 Inicie a API:
@@ -65,6 +79,8 @@ Inicie a API:
 ```bash
 npm run dev:api
 ```
+
+O schema inicial separa `Card` (identidade lógica da carta, identificada pelo `oracle_id` da Scryfall) de `CardPrinting` (uma impressão específica, identificada pelo `id` da Scryfall).
 
 Inicie o frontend:
 
