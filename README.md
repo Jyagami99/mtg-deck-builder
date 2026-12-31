@@ -125,4 +125,4 @@ O serviço Python possui ambiente e dependências próprios. Consulte [services/
 
 ## Status
 
-Fundação inicial do monorepo. Funcionalidades de domínio, persistência, autenticação, integração Scryfall e reconhecimento real serão implementadas incrementalmente.
+Fundação do monorepo com persistência PostgreSQL/Prisma, consulta de cartas cadastradas e importação individual de cartas e impressões pela Scryfall. Autenticação, sincronização em lote e reconhecimento visual real serão implementados incrementalmente.
