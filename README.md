@@ -82,6 +82,17 @@ npm run dev:api
 
 O schema inicial separa `Card` (identidade lógica da carta, identificada pelo `oracle_id` da Scryfall) de `CardPrinting` (uma impressão específica, identificada pelo `id` da Scryfall).
 
+### Endpoints disponíveis
+
+| Método | Endpoint | Descrição |
+| --- | --- | --- |
+| GET | `/api/health` | Verifica a saúde da API |
+| GET | `/api/cards` | Lista cartas com paginação |
+| GET | `/api/cards?search=dragon&page=1&limit=20` | Busca por nome ou linha de tipo |
+| GET | `/api/cards/:id` | Consulta uma carta e suas impressões |
+
+A listagem retorna `data` e metadados em `pagination`. A busca é feita somente nas cartas já persistidas no banco; a integração com a Scryfall será implementada em uma etapa posterior.
+
 Inicie o frontend:
 
 ```bash
