@@ -90,8 +90,9 @@ O schema inicial separa `Card` (identidade lógica da carta, identificada pelo `
 | GET | `/api/cards` | Lista cartas com paginação |
 | GET | `/api/cards?search=dragon&page=1&limit=20` | Busca por nome ou linha de tipo |
 | GET | `/api/cards/:id` | Consulta uma carta e suas impressões |
+| POST | `/api/cards/import` | Busca uma carta pelo nome na Scryfall e importa sua impressão |
 
-A listagem retorna `data` e metadados em `pagination`. A busca é feita somente nas cartas já persistidas no banco; a integração com a Scryfall será implementada em uma etapa posterior.
+A listagem retorna `data` e metadados em `pagination`. A busca é feita somente nas cartas já persistidas no banco. Para importar uma carta da Scryfall, envie um JSON com o campo `name` para `POST /api/cards/import`, por exemplo `{ "name": "Sol Ring" }`. A operação salva ou atualiza a carta e a impressão retornada pela Scryfall.
 
 Inicie o frontend:
 
