@@ -15,6 +15,7 @@ export class ScryfallService {
   private readonly logger = new Logger(ScryfallService.name);
   private readonly baseUrl = "https://api.scryfall.com";
   private lastRequestAt = 0;
+  private requestQueue: Promise<void> = Promise.resolve();
 
   constructor(
     private readonly config: ConfigService,
@@ -88,7 +89,8 @@ export class ScryfallService {
             this.config.get<string>("SCRYFALL_USER_AGENT") ??
             "MTGDeckBuilder/0.1.0 (+https://github.com/Jyagami99/mtg-deck-builder)",
           Accept: "application/json"
-        }
+        },
+        signal: AbortSignal.timeout(10000)
       });
     } catch (error) {
       this.logger.error("Could not connect to Scryfall", error);
@@ -143,14 +145,19 @@ export class ScryfallService {
   }
 
   private async waitForRateLimit(): Promise<void> {
-    const minimumIntervalMs = 100;
-    const elapsed = Date.now() - this.lastRequestAt;
-    const waitMs = Math.max(0, minimumIntervalMs - elapsed);
+    const schedule = this.requestQueue.then(async () => {
+      const minimumIntervalMs = 100;
+      const elapsed = Date.now() - this.lastRequestAt;
+      const waitMs = Math.max(0, minimumIntervalMs - elapsed);
 
-    if (waitMs > 0) {
-      await new Promise((resolve) => setTimeout(resolve, waitMs));
-    }
+      if (waitMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, waitMs));
+      }
 
-    this.lastRequestAt = Date.now();
+      this.lastRequestAt = Date.now();
+    });
+
+    this.requestQueue = schedule.catch(() => undefined);
+    await schedule;
   }
 }
