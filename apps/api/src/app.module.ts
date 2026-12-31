@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
+import { CardsModule } from "./cards/cards.module";
 import { HealthModule } from "./health/health.module";
 import { PrismaModule } from "./prisma/prisma.module";
 
@@ -10,7 +11,8 @@ import { PrismaModule } from "./prisma/prisma.module";
       envFilePath: ["../../.env", ".env"]
     }),
     PrismaModule,
-    HealthModule
+    HealthModule,
+    CardsModule
   ]
 })
 export class AppModule {}
