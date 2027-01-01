@@ -269,6 +269,95 @@ describe("DecksService", () => {
     });
   });
 
+  describe("getStats", () => {
+    it("calculates board totals, color identity, type distribution and mana curve", async () => {
+      prismaMock.deck.findFirst.mockResolvedValue({
+        id: deckId,
+        format: "COMMANDER",
+        cards: [
+          {
+            quantity: 2,
+            board: DeckCardBoard.MAINBOARD,
+            card: {
+              manaCost: "{2}{U}",
+              typeLine: "Creature — Wizard",
+              colorIdentity: ["U"]
+            }
+          },
+          {
+            quantity: 1,
+            board: DeckCardBoard.COMMANDER,
+            card: {
+              manaCost: "{2}{W}{U}",
+              typeLine: "Legendary Creature — Human",
+              colorIdentity: ["W", "U"]
+            }
+          },
+          {
+            quantity: 3,
+            board: DeckCardBoard.SIDEBOARD,
+            card: {
+              manaCost: "{R}",
+              typeLine: "Instant",
+              colorIdentity: ["R"]
+            }
+          },
+          {
+            quantity: 5,
+            board: DeckCardBoard.MAINBOARD,
+            card: {
+              manaCost: null,
+              typeLine: "Basic Land — Island",
+              colorIdentity: ["U"]
+            }
+          }
+        ]
+      });
+
+      await expect(service.getStats(userId, deckId)).resolves.toEqual({
+        deckId,
+        format: "COMMANDER",
+        totalCards: 11,
+        mainDeckCards: 8,
+        uniqueCardEntries: 4,
+        boardTotals: {
+          MAINBOARD: 7,
+          SIDEBOARD: 3,
+          COMMANDER: 1
+        },
+        colorIdentity: ["W", "U"],
+        typeDistribution: [
+          { type: "creatures", count: 3 },
+          { type: "lands", count: 5 },
+          { type: "artifacts", count: 0 },
+          { type: "enchantments", count: 0 },
+          { type: "instants", count: 0 },
+          { type: "sorceries", count: 0 },
+          { type: "planeswalkers", count: 0 },
+          { type: "battles", count: 0 }
+        ],
+        manaCurve: [
+          { manaValue: 0, label: "0", count: 0 },
+          { manaValue: 1, label: "1", count: 0 },
+          { manaValue: 2, label: "2", count: 2 },
+          { manaValue: 3, label: "3", count: 1 },
+          { manaValue: 4, label: "4", count: 0 },
+          { manaValue: 5, label: "5", count: 0 },
+          { manaValue: 6, label: "6", count: 0 },
+          { manaValue: 7, label: "7+", count: 0 }
+        ]
+      });
+    });
+
+    it("returns not found when the deck is not owned by the user", async () => {
+      prismaMock.deck.findFirst.mockResolvedValue(null);
+
+      await expect(service.getStats(userId, deckId)).rejects.toBeInstanceOf(
+        NotFoundException
+      );
+    });
+  });
+
   describe("removeCard", () => {
     it("deletes only the requested card entry in the user's deck", async () => {
       prismaMock.deckCard.deleteMany.mockResolvedValue({ count: 1 });
