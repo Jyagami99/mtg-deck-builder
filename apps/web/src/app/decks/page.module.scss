@@ -45,3 +45,7 @@ $muted: #a2a0aa;
 .footer { max-width: 1320px; margin: 5rem auto 0; padding-top: 1.5rem; border-top: 1px solid $line; color: $muted; font-size: .75rem; span { color: $gold; padding: 0 .4rem; } }
 @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } .boardGrid { grid-template-columns: 1fr 1fr; } .addForm { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .shell { padding: 0 1rem 1.5rem; } .heading, .detailHeading { align-items: flex-start; flex-direction: column; } .headerActions { gap: .5rem; } .boardGrid { grid-template-columns: 1fr; } .addForm { grid-template-columns: 1fr 1fr; } }
+
+.cardActions { display: flex; align-items: center; gap: .8rem; grid-column: 1 / -1; }
+.cardEditForm { display: grid; grid-column: 1 / -1; gap: .65rem; width: 100%; strong { overflow-wrap: anywhere; font-size: .8rem; } label { display: grid; gap: .3rem; color: #d5d2da; font-size: .72rem; } input, select { width: 100%; min-width: 0; padding: .55rem .65rem; border: 1px solid $line; border-radius: 7px; background: #111216; color: #f4f4f5; font: inherit; } }
+.cardEditActions { display: flex; align-items: center; gap: .8rem; .primaryButton { padding: .5rem .75rem; font-size: .72rem; } }
