@@ -17,6 +17,7 @@ model Card {
   createdAt   DateTime       @default(now()) @map("created_at")
   updatedAt   DateTime       @updatedAt @map("updated_at")
   printings   CardPrinting[]
+  deckCards   DeckCard[]
 
   @@map("cards")
 }
@@ -34,12 +35,12 @@ model CardPrinting {
   updatedAt       DateTime @updatedAt @map("updated_at")
   card            Card            @relation(fields: [cardId], references: [id], onDelete: Cascade)
   collectionItems CollectionItem[]
+  deckCards       DeckCard[]
 
   @@unique([setCode, collectorNumber, language])
   @@index([cardId])
   @@map("card_printings")
 }
-
 
 enum CardCondition {
   NEAR_MINT
@@ -59,6 +60,14 @@ enum CardFinish {
   @@map("card_finish")
 }
 
+enum DeckCardBoard {
+  MAINBOARD
+  SIDEBOARD
+  COMMANDER
+
+  @@map("deck_card_board")
+}
+
 model User {
   id           String          @id @default(uuid()) @db.Uuid
   email        String          @unique @db.VarChar(320)
@@ -67,6 +76,7 @@ model User {
   createdAt    DateTime        @default(now()) @map("created_at")
   updatedAt    DateTime        @updatedAt @map("updated_at")
   collection   CollectionItem[]
+  decks        Deck[]
 
   @@map("users")
 }
@@ -87,4 +97,40 @@ model CollectionItem {
   @@index([userId])
   @@index([printingId])
   @@map("collection_items")
+}
+
+model Deck {
+  id          String     @id @default(uuid()) @db.Uuid
+  userId      String     @map("user_id") @db.Uuid
+  name        String     @db.VarChar(100)
+  description String?    @db.VarChar(1000)
+  format      String     @default("COMMANDER") @db.VarChar(32)
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cards       DeckCard[]
+
+  @@index([userId])
+  @@index([userId, updatedAt])
+  @@map("decks")
+}
+
+model DeckCard {
+  id         String        @id @default(uuid()) @db.Uuid
+  deckId     String        @map("deck_id") @db.Uuid
+  cardId     String        @map("card_id") @db.Uuid
+  printingId String?       @map("printing_id") @db.Uuid
+  quantity   Int           @default(1)
+  board      DeckCardBoard @default(MAINBOARD)
+  createdAt  DateTime      @default(now()) @map("created_at")
+  updatedAt  DateTime      @updatedAt @map("updated_at")
+  deck       Deck          @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  card       Card          @relation(fields: [cardId], references: [id], onDelete: Restrict)
+  printing   CardPrinting? @relation(fields: [printingId], references: [id], onDelete: SetNull)
+
+  @@unique([deckId, cardId])
+  @@index([deckId])
+  @@index([cardId])
+  @@index([printingId])
+  @@map("deck_cards")
 }
