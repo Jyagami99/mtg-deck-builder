@@ -14,6 +14,6 @@ export class CreateDeckDto {
 
   @IsOptional()
   @IsString()
-  @IsIn(DECK_FORMATS)
+  @IsIn([...DECK_FORMATS])
   format = "COMMANDER";
 }
