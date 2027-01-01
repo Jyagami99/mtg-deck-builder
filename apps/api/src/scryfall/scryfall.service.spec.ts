@@ -14,6 +14,7 @@ describe("ScryfallService", () => {
     oracle_id: "oracle-uuid",
     name: "Sol Ring",
     mana_cost: "{1}",
+    color_identity: ["C"],
     type_line: "Artifact",
     oracle_text: "{T}: Add {C}{C}.",
     set: "cmm",
@@ -85,6 +86,7 @@ describe("ScryfallService", () => {
         oracleId: card.oracle_id,
         name: card.name,
         manaCost: card.mana_cost,
+        colorIdentity: card.color_identity,
         typeLine: card.type_line,
         oracleText: card.oracle_text
       },
