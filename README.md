@@ -98,7 +98,7 @@ O schema separa `Card` (identidade lógica da carta, identificada pelo `oracle_i
 | GET | `/api/collection/stats` | Retorna estatísticas agregadas da coleção |
 | POST | `/api/collection/items` | Adiciona uma impressão à coleção (incrementa quantidade se já existir a mesma combinação) |
 | PATCH | `/api/collection/items/:id` | Atualiza quantidade, condição ou acabamento |
-| DELETE | `/api/collection/items/:id` | Remove um item da coleção |
+| DELETE | `/api/collection/items/:id` | Remove um item da coleção |\n| GET | `/api/decks` | Lista os decks do usuário autenticado |\n| POST | `/api/decks` | Cria um deck (formato padrão: `COMMANDER`) |\n| GET | `/api/decks/:id` | Consulta um deck e suas cartas |\n| PATCH | `/api/decks/:id` | Atualiza nome, descrição ou formato |\n| DELETE | `/api/decks/:id` | Remove um deck e suas associações de cartas |\n| POST | `/api/decks/:deckId/cards` | Adiciona uma carta ao deck |\n| PATCH | `/api/decks/:deckId/cards/:deckCardId` | Atualiza quantidade, seção ou impressão da carta |\n| DELETE | `/api/decks/:deckId/cards/:deckCardId` | Remove uma carta do deck |
 
 A listagem retorna `data` e metadados em `pagination`. A busca é feita somente nas cartas já persistidas no banco. Para importar uma carta da Scryfall, envie um JSON com o campo `name` para `POST /api/cards/import`, por exemplo `{ "name": "Sol Ring" }`. A operação salva ou atualiza a carta e a impressão retornada pela Scryfall.
 
@@ -149,7 +149,7 @@ curl http://localhost:3001/api/auth/me \
   -H "Authorization: Bearer TOKEN"
 ```
 
-Senhas são armazenadas com Argon2id. O endpoint `/api/auth/me` exige um JWT válido. Todos os endpoints `/api/collection` também exigem `Authorization: Bearer TOKEN`. O identificador do usuário é obtido exclusivamente do token; não envie `userId` no corpo da requisição. Ao adicionar a mesma impressão com a mesma condição e acabamento, a quantidade existente é incrementada. A listagem aceita `page`, `limit` (máximo 100), `search` (nome da carta), `condition` e `finish`. O endpoint `/api/collection/stats` retorna total de cartas físicas, registros únicos e agrupamentos por condição e acabamento.
+Senhas são armazenadas com Argon2id. O endpoint `/api/auth/me` exige um JWT válido. Todos os endpoints `/api/collection` e `/api/decks` também exigem `Authorization: Bearer TOKEN`. O identificador do usuário é obtido exclusivamente do token; não envie `userId` no corpo da requisição. Ao adicionar a mesma impressão com a mesma condição e acabamento, a quantidade existente é incrementada. A listagem aceita `page`, `limit` (máximo 100), `search` (nome da carta), `condition` e `finish`. O endpoint `/api/collection/stats` retorna total de cartas físicas, registros únicos e agrupamentos por condição e acabamento.
 
 ## Princípios de arquitetura
 
@@ -162,4 +162,4 @@ Senhas são armazenadas com Argon2id. O endpoint `/api/auth/me` exige um JWT vá
 
 ## Status
 
-Fundação do monorepo com persistência PostgreSQL/Prisma, consulta e importação individual de cartas pela Scryfall, autenticação JWT e operações básicas de coleção pessoal. Sincronização em lote, construção de decks e reconhecimento visual real serão implementados incrementalmente.
+Fundação do monorepo com persistência PostgreSQL/Prisma, consulta e importação individual de cartas pela Scryfall, autenticação JWT e operações básicas de coleção pessoal. O gerenciamento inicial de decks está disponível por meio do `DecksModule`. Validação de regras de formato, sincronização em lote e reconhecimento visual real serão implementados incrementalmente.
