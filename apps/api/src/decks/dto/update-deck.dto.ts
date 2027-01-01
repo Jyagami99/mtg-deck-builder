@@ -1,4 +1,5 @@
-import { IsOptional, IsString, MaxLength, MinLength } from "class-validator";
+import { IsIn, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
+import { DECK_FORMATS } from "../deck-formats";
 
 export class UpdateDeckDto {
   @IsOptional()
@@ -14,6 +15,6 @@ export class UpdateDeckDto {
 
   @IsOptional()
   @IsString()
-  @MaxLength(32)
+  @IsIn(DECK_FORMATS)
   format?: string;
 }
