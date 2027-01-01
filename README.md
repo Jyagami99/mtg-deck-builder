@@ -82,7 +82,7 @@ Cada deck pertence a um usuário e possui um formato. Os formatos aceitos atualm
 
 Uma carta pode possuir um registro por seção do deck (`MAINBOARD`, `SIDEBOARD` ou `COMMANDER`). Adicionar novamente a mesma carta na mesma seção incrementa a quantidade; adicioná-la em outra seção cria um registro separado. As regras de legalidade, tamanho e composição específicas de cada formato ainda serão implementadas.
 
-Para remover a impressão selecionada de um registro sem remover a carta do deck, envie explicitamente `null` em `printingId` no PATCH.
+Para remover a impressão selecionada de um registro sem remover a carta do deck, envie explicitamente `null` em `printingId` no PATCH. O endpoint de estatísticas considera `MAINBOARD` e `COMMANDER` na curva de mana, identidade de cor e distribuição por tipo; `SIDEBOARD` é contado separadamente. A distribuição por tipo não é mutuamente exclusiva (por exemplo, uma criatura artefato entra nas duas categorias). Cartas importadas antes do armazenamento da identidade de cor podem apresentar dados incompletos até serem reimportadas pela Scryfall.
 
 ### Endpoints disponíveis
 
@@ -104,6 +104,7 @@ Para remover a impressão selecionada de um registro sem remover a carta do deck
 | GET | `/api/decks` | Lista os decks do usuário autenticado |
 | POST | `/api/decks` | Cria um deck (formato padrão: `COMMANDER`) |
 | GET | `/api/decks/:id` | Consulta um deck e suas cartas |
+| GET | `/api/decks/:id/stats` | Retorna contagem por seção, identidade de cor, curva de mana e distribuição por tipo |
 | PATCH | `/api/decks/:id` | Atualiza nome, descrição ou formato |
 | DELETE | `/api/decks/:id` | Remove um deck e suas associações de cartas |
 | POST | `/api/decks/:deckId/cards` | Adiciona uma carta ao deck |
