@@ -22,6 +22,17 @@ type Deck = {
   cards?: DeckCard[];
   _count?: { cards: number };
 };
+type DeckStats = {
+  deckId: string;
+  format: string;
+  totalCards: number;
+  mainDeckCards: number;
+  uniqueCardEntries: number;
+  boardTotals: { MAINBOARD: number; SIDEBOARD: number; COMMANDER: number };
+  colorIdentity: string[];
+  typeDistribution: { type: string; count: number }[];
+  manaCurve: { manaValue: number; label: string; count: number }[];
+};
 type AuthResponse = { user: User };
 
 const formats = [
@@ -54,6 +65,7 @@ export default function DecksPage() {
   const [user, setUser] = useState<User | null>(null);
   const [decks, setDecks] = useState<Deck[]>([]);
   const [selectedDeck, setSelectedDeck] = useState<Deck | null>(null);
+  const [deckStats, setDeckStats] = useState<DeckStats | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [format, setFormat] = useState<(typeof formats)[number]>("COMMANDER");
@@ -125,6 +137,7 @@ export default function DecksPage() {
     setDescription(deck.description ?? "");
     setFormat(deck.format as (typeof formats)[number]);
     setSelectedDeck(null);
+    setDeckStats(null);
   }
 
   async function deleteDeck(deck: Deck) {
@@ -145,7 +158,12 @@ export default function DecksPage() {
     if (!token) return;
     setBusy(true); setError("");
     try {
-      setSelectedDeck(await api<Deck>(`/decks/${deck.id}`, token));
+      const [detail, stats] = await Promise.all([
+        api<Deck>(`/decks/${deck.id}`, token),
+        api<DeckStats>(`/decks/${deck.id}/stats`, token)
+      ]);
+      setSelectedDeck(detail);
+      setDeckStats(stats);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não foi possível abrir o deck.");
     } finally { setBusy(false); }
@@ -209,9 +227,13 @@ export default function DecksPage() {
         method: "PATCH",
         body: JSON.stringify({ quantity: editingQuantity, board: editingBoard })
       });
-      const refreshed = await api<Deck>(`/decks/${selectedDeck.id}`, token);
+      const [refreshed, refreshedStats, result] = await Promise.all([
+        api<Deck>(`/decks/${selectedDeck.id}`, token),
+        api<DeckStats>(`/decks/${selectedDeck.id}/stats`, token),
+        api<Deck[]>("/decks", token)
+      ]);
       setSelectedDeck(refreshed);
-      const result = await api<Deck[]>("/decks", token);
+      setDeckStats(refreshedStats);
       setDecks(result);
       setEditingCardId(null);
       setMessage("Carta atualizada.");
@@ -283,8 +305,58 @@ export default function DecksPage() {
         {selectedDeck && <section className={styles.detailPanel}>
           <div className={styles.detailHeading}>
             <div><p className={styles.eyebrow}>{selectedDeck.format}</p><h2>{selectedDeck.name}</h2><p>{selectedDeck.description}</p></div>
-            <button className={styles.secondaryButton} onClick={() => setSelectedDeck(null)}>Fechar deck</button>
+            <button className={styles.secondaryButton} onClick={() => { setSelectedDeck(null); setDeckStats(null); }}>Fechar deck</button>
           </div>
+          {deckStats && <section className={styles.statsPanel}>
+            <div className={styles.statsHeader}>
+              <div><p className={styles.eyebrow}>Visão geral</p><h3>Análise do deck</h3></div>
+              <div className={styles.colorIdentity}>
+                <span>Identidade de cor</span>
+                {deckStats.colorIdentity.length ? deckStats.colorIdentity.map(color => <b className={`${styles.colorChip} ${styles[`color${color}`]}`} key={color}>{color}</b>) : <strong>Incolor</strong>}
+              </div>
+            </div>
+            <div className={styles.statCards}>
+              <article><span>Cartas no deck</span><strong>{deckStats.mainDeckCards}</strong></article>
+              <article><span>Registros únicos</span><strong>{deckStats.uniqueCardEntries}</strong></article>
+              <article><span>Mainboard</span><strong>{deckStats.boardTotals.MAINBOARD}</strong></article>
+              <article><span>Commander</span><strong>{deckStats.boardTotals.COMMANDER}</strong></article>
+              <article><span>Sideboard</span><strong>{deckStats.boardTotals.SIDEBOARD}</strong></article>
+            </div>
+            <div className={styles.statsGrid}>
+              <section className={styles.chartPanel}>
+                <h4>Curva de mana</h4>
+                <p>Quantidade de cartas por valor de mana. Terrenos e sideboard não entram no cálculo.</p>
+                <div className={styles.manaChart}>
+                  {deckStats.manaCurve.map(item => {
+                    const max = Math.max(1, ...deckStats.manaCurve.map(entry => entry.count));
+                    return <div className={styles.manaColumn} key={item.manaValue}>
+                      <strong>{item.count}</strong>
+                      <div className={styles.manaTrack}><span style={{ height: `${item.count / max * 100}%` }} /></div>
+                      <small>{item.label}</small>
+                    </div>;
+                  })}
+                </div>
+              </section>
+              <section className={styles.chartPanel}>
+                <h4>Tipos de carta</h4>
+                <p>As categorias podem se sobrepor: uma criatura artefato conta nas duas.</p>
+                <div className={styles.typeList}>
+                  {deckStats.typeDistribution.map(item => {
+                    const max = Math.max(1, ...deckStats.typeDistribution.map(entry => entry.count));
+                    const labels: Record<string, string> = {
+                      creatures: "Criaturas", lands: "Terrenos", artifacts: "Artefatos",
+                      enchantments: "Encantamentos", instants: "Mágicas instantâneas",
+                      sorceries: "Feitiços", planeswalkers: "Planeswalkers", battles: "Batalhas"
+                    };
+                    return <div className={styles.typeRow} key={item.type}>
+                      <span>{labels[item.type] ?? item.type}</span><div><i style={{ width: `${item.count / max * 100}%` }} /></div><strong>{item.count}</strong>
+                    </div>;
+                  })}
+                </div>
+              </section>
+            </div>
+            <p className={styles.statsNote}>A análise considera mainboard e commander. O sideboard é exibido separadamente. A identidade de cor é obtida dos dados de cartas da Scryfall.</p>
+          </section>}
           <form className={styles.addForm} onSubmit={addCard}>
             <label>Nome da carta<input value={cardName} onChange={e => setCardName(e.target.value)} placeholder="Ex.: Sol Ring" required /></label>
             <label>Quantidade<input type="number" min={1} max={999} value={quantity} onChange={e => setQuantity(Number(e.target.value))} required /></label>
