@@ -2,6 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import styles from "./page.module.scss";
+import Image from "next/image";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api";
 const TOKEN_KEY = "mtg_deck_builder_access_token";
@@ -294,7 +295,17 @@ export default function HomePage() {
               {items.map(item => {
                 const image = item.printing.imageUris?.normal ?? item.printing.imageUris?.large;
                 return <article className={styles.card} key={item.id}>
-                  {image ? <img src={image} alt={item.printing.card.name} /> : <div className={styles.imageFallback}>MTG</div>}
+                  {image ? (
+  <Image
+    src={image}
+    alt={item.printing.card.name}
+    width={146}
+    height={204}
+    unoptimized
+  />
+) : (
+  <div className={styles.imageFallback}>MTG</div>
+)}
                   <div className={styles.cardInfo}>
                     <h3>{item.printing.card.name}</h3><p>{item.printing.card.typeLine}</p>
                     <div className={styles.cardMeta}><span>Qtd. <strong>{item.quantity}</strong></span><span>{item.printing.setCode.toUpperCase()} · {item.printing.collectorNumber}</span></div>
