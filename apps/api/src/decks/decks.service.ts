@@ -285,6 +285,7 @@ export class DecksService {
       count: 0
     }));
     const colorIdentity = new Set<string>();
+    let colorIdentityComplete = true;
     let totalCards = 0;
     let mainDeckCards = 0;
 
@@ -299,8 +300,12 @@ export class DecksService {
       }
 
       mainDeckCards += quantity;
-      for (const color of entry.card.colorIdentity) {
-        colorIdentity.add(color);
+      if (entry.card.colorIdentity === null) {
+        colorIdentityComplete = false;
+      } else {
+        for (const color of entry.card.colorIdentity) {
+          colorIdentity.add(color);
+        }
       }
 
       const typeLine = entry.card.typeLine.toLowerCase();
@@ -330,6 +335,7 @@ export class DecksService {
       colorIdentity: ["W", "U", "B", "R", "G"].filter((color) =>
         colorIdentity.has(color)
       ),
+      colorIdentityComplete,
       typeDistribution: Object.entries(typeTotals).map(([type, count]) => ({
         type,
         count
