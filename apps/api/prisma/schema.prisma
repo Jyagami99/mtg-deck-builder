@@ -32,9 +32,59 @@ model CardPrinting {
   releasedAt      DateTime? @map("released_at") @db.Date
   createdAt       DateTime @default(now()) @map("created_at")
   updatedAt       DateTime @updatedAt @map("updated_at")
-  card            Card     @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  card            Card            @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  collectionItems CollectionItem[]
 
   @@unique([setCode, collectorNumber, language])
   @@index([cardId])
   @@map("card_printings")
+}
+
+
+enum CardCondition {
+  NEAR_MINT
+  LIGHTLY_PLAYED
+  MODERATELY_PLAYED
+  HEAVILY_PLAYED
+  DAMAGED
+
+  @@map("card_condition")
+}
+
+enum CardFinish {
+  NON_FOIL
+  FOIL
+  ETCHED
+
+  @@map("card_finish")
+}
+
+model User {
+  id           String          @id @default(uuid()) @db.Uuid
+  email        String          @unique @db.VarChar(320)
+  passwordHash String          @map("password_hash")
+  displayName  String          @map("display_name") @db.VarChar(100)
+  createdAt    DateTime        @default(now()) @map("created_at")
+  updatedAt    DateTime        @updatedAt @map("updated_at")
+  collection   CollectionItem[]
+
+  @@map("users")
+}
+
+model CollectionItem {
+  id         String        @id @default(uuid()) @db.Uuid
+  userId     String        @map("user_id") @db.Uuid
+  printingId String        @map("printing_id") @db.Uuid
+  quantity   Int           @default(1)
+  condition  CardCondition @default(NEAR_MINT)
+  finish     CardFinish    @default(NON_FOIL)
+  createdAt  DateTime      @default(now()) @map("created_at")
+  updatedAt  DateTime      @updatedAt @map("updated_at")
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  printing   CardPrinting  @relation(fields: [printingId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, printingId, condition, finish])
+  @@index([userId])
+  @@index([printingId])
+  @@map("collection_items")
 }
