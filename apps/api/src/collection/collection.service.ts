@@ -91,7 +91,7 @@ export class CollectionService {
       })),
       byFinish: finishGroups.map(group => ({
         finish: group.finish,
-        quantity: group._sum.quantity ?? 0
+        quantity: group._sum?.quantity ?? 0
       }))
     };
   }
