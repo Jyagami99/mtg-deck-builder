@@ -349,10 +349,10 @@ export class DecksService {
   private calculateManaValue(manaCost: string | null): number {
     if (!manaCost) return 0;
 
-    const symbols = manaCost.match(/\\{[^}]+\\}/g) ?? [];
+    const symbols = manaCost.match(/\{[^}]+\}/g) ?? [];
     return symbols.reduce((total, rawSymbol) => {
       const symbol = rawSymbol.slice(1, -1).toUpperCase();
-      const numeric = symbol.match(/^\\d+/);
+      const numeric = symbol.match(/^\d+/);
       if (numeric) return total + Number(numeric[0]);
       if (symbol === "X" || symbol === "Y" || symbol === "Z") return total;
       return total + 1;
