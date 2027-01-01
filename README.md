@@ -94,6 +94,10 @@ O schema separa `Card` (identidade lógica da carta, identificada pelo `oracle_i
 | POST | `/api/auth/register` | Cria uma conta e retorna um token JWT |
 | POST | `/api/auth/login` | Autentica e retorna um token JWT |
 | GET | `/api/auth/me` | Retorna o perfil associado ao token Bearer |
+| GET | `/api/collection` | Lista os itens da coleção do usuário autenticado |
+| POST | `/api/collection/items` | Adiciona uma impressão à coleção (incrementa quantidade se já existir a mesma combinação) |
+| PATCH | `/api/collection/items/:id` | Atualiza quantidade, condição ou acabamento |
+| DELETE | `/api/collection/items/:id` | Remove um item da coleção |
 
 A listagem retorna `data` e metadados em `pagination`. A busca é feita somente nas cartas já persistidas no banco. Para importar uma carta da Scryfall, envie um JSON com o campo `name` para `POST /api/cards/import`, por exemplo `{ "name": "Sol Ring" }`. A operação salva ou atualiza a carta e a impressão retornada pela Scryfall.
 
@@ -144,7 +148,7 @@ curl http://localhost:3001/api/auth/me \
   -H "Authorization: Bearer TOKEN"
 ```
 
-Senhas são armazenadas com Argon2id. O endpoint `/api/auth/me` exige um JWT válido.
+Senhas são armazenadas com Argon2id. O endpoint `/api/auth/me` exige um JWT válido. Todos os endpoints `/api/collection` também exigem `Authorization: Bearer TOKEN`. O identificador do usuário é obtido exclusivamente do token; não envie `userId` no corpo da requisição. Ao adicionar a mesma impressão com a mesma condição e acabamento, a quantidade existente é incrementada.
 
 ## Princípios de arquitetura
 
@@ -157,4 +161,4 @@ Senhas são armazenadas com Argon2id. O endpoint `/api/auth/me` exige um JWT vá
 
 ## Status
 
-Fundação do monorepo com persistência PostgreSQL/Prisma, consulta de cartas cadastradas e importação individual de cartas e impressões pela Scryfall. Os modelos iniciais de usuário e coleção estão definidos no Prisma; autenticação, endpoints de coleção, sincronização em lote e reconhecimento visual real serão implementados incrementalmente.
+Fundação do monorepo com persistência PostgreSQL/Prisma, consulta e importação individual de cartas pela Scryfall, autenticação JWT e operações básicas de coleção pessoal. Sincronização em lote, construção de decks e reconhecimento visual real serão implementados incrementalmente.
