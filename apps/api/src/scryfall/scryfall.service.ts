@@ -39,6 +39,7 @@ export class ScryfallService {
       update: {
         name: card.name,
         manaCost: card.mana_cost ?? null,
+        colorIdentity: card.color_identity ?? [],
         typeLine: card.type_line,
         oracleText: card.oracle_text ?? null
       }
