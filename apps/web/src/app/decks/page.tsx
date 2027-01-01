@@ -61,6 +61,9 @@ export default function DecksPage() {
   const [cardName, setCardName] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [board, setBoard] = useState<(typeof boards)[number]>("MAINBOARD");
+  const [editingCardId, setEditingCardId] = useState<string | null>(null);
+  const [editingQuantity, setEditingQuantity] = useState(1);
+  const [editingBoard, setEditingBoard] = useState<(typeof boards)[number]>("MAINBOARD");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -189,6 +192,34 @@ export default function DecksPage() {
     } finally { setBusy(false); }
   }
 
+  function startCardEdit(card: DeckCard) {
+    setEditingCardId(card.id);
+    setEditingQuantity(card.quantity);
+    setEditingBoard(card.board);
+    setError("");
+    setMessage("");
+  }
+
+  async function saveCardEdit(event: FormEvent<HTMLFormElement>, card: DeckCard) {
+    event.preventDefault();
+    if (!token || !selectedDeck) return;
+    setBusy(true); setError(""); setMessage("");
+    try {
+      await api<DeckCard>(`/decks/${selectedDeck.id}/cards/${card.id}`, token, {
+        method: "PATCH",
+        body: JSON.stringify({ quantity: editingQuantity, board: editingBoard })
+      });
+      const refreshed = await api<Deck>(`/decks/${selectedDeck.id}`, token);
+      setSelectedDeck(refreshed);
+      const result = await api<Deck[]>("/decks", token);
+      setDecks(result);
+      setEditingCardId(null);
+      setMessage("Carta atualizada.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Não foi possível atualizar a carta.");
+    } finally { setBusy(false); }
+  }
+
   return (
     <main className={styles.shell}>
       <header className={styles.header}>
@@ -266,9 +297,24 @@ export default function DecksPage() {
               return <section className={styles.board} key={section}>
                 <div className={styles.boardHeading}><h3>{section}</h3><span>{cards.reduce((sum, card) => sum + card.quantity, 0)} cartas</span></div>
                 {cards.length === 0 ? <p className={styles.noCards}>Nenhuma carta nesta seção.</p> : cards.map(card => <div className={styles.deckCardRow} key={card.id}>
-                  <div><strong>{card.card.name}</strong><span>{card.card.typeLine}</span></div>
-                  <span className={styles.quantity}>x{card.quantity}</span>
-                  <button className={styles.dangerButton} onClick={() => removeCard(card)} disabled={busy}>Remover</button>
+                  {editingCardId === card.id ? (
+                    <form className={styles.cardEditForm} onSubmit={event => saveCardEdit(event, card)}>
+                      <strong>{card.card.name}</strong>
+                      <label>Quantidade<input type="number" min={1} max={999} value={editingQuantity} onChange={event => setEditingQuantity(Number(event.target.value))} required /></label>
+                      <label>Seção<select value={editingBoard} onChange={event => setEditingBoard(event.target.value as (typeof boards)[number])}>{boards.map(item => <option key={item} value={item}>{item}</option>)}</select></label>
+                      <div className={styles.cardEditActions}>
+                        <button className={styles.primaryButton} type="submit" disabled={busy}>Salvar</button>
+                        <button className={styles.textButton} type="button" onClick={() => setEditingCardId(null)}>Cancelar</button>
+                      </div>
+                    </form>
+                  ) : <>
+                    <div><strong>{card.card.name}</strong><span>{card.card.typeLine}</span></div>
+                    <span className={styles.quantity}>x{card.quantity}</span>
+                    <div className={styles.cardActions}>
+                      <button className={styles.textButton} onClick={() => startCardEdit(card)} disabled={busy}>Editar</button>
+                      <button className={styles.dangerButton} onClick={() => removeCard(card)} disabled={busy}>Remover</button>
+                    </div>
+                  </>}
                 </div>)}
               </section>;
             })}
