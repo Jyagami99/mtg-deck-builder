@@ -30,6 +30,7 @@ type DeckStats = {
   uniqueCardEntries: number;
   boardTotals: { MAINBOARD: number; SIDEBOARD: number; COMMANDER: number };
   colorIdentity: string[];
+  colorIdentityComplete: boolean;
   typeDistribution: { type: string; count: number }[];
   manaCurve: { manaValue: number; label: string; count: number }[];
 };
@@ -312,7 +313,7 @@ export default function DecksPage() {
               <div><p className={styles.eyebrow}>Visão geral</p><h3>Análise do deck</h3></div>
               <div className={styles.colorIdentity}>
                 <span>Identidade de cor</span>
-                {deckStats.colorIdentity.length ? deckStats.colorIdentity.map(color => <b className={`${styles.colorChip} ${styles[`color${color}`]}`} key={color}>{color}</b>) : <strong>Incolor</strong>}
+                {!deckStats.colorIdentityComplete ? <strong title="Reimporte as cartas para atualizar esses dados">Dados incompletos</strong> : deckStats.colorIdentity.length ? deckStats.colorIdentity.map(color => <b className={`${styles.colorChip} ${styles[`color${color}`]}`} key={color}>{color}</b>) : <strong>Incolor</strong>}
               </div>
             </div>
             <div className={styles.statCards}>
@@ -355,7 +356,7 @@ export default function DecksPage() {
                 </div>
               </section>
             </div>
-            <p className={styles.statsNote}>A análise considera mainboard e commander. O sideboard é exibido separadamente. A identidade de cor é obtida dos dados de cartas da Scryfall.</p>
+            <p className={styles.statsNote}>A análise considera mainboard e commander. O sideboard é exibido separadamente. A identidade de cor é obtida dos dados da Scryfall; cartas antigas podem precisar ser reimportadas para preencher essa informação.</p>
           </section>}
           <form className={styles.addForm} onSubmit={addCard}>
             <label>Nome da carta<input value={cardName} onChange={e => setCardName(e.target.value)} placeholder="Ex.: Sol Ring" required /></label>
