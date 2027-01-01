@@ -1,15 +1,6 @@
 -- CreateEnum
 CREATE TYPE "deck_card_board" AS ENUM ('MAINBOARD', 'SIDEBOARD', 'COMMANDER');
 
--- AlterTable
-ALTER TABLE "users" ADD COLUMN "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
-
--- AlterTable
-ALTER TABLE "cards" ADD COLUMN "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
-
--- AlterTable
-ALTER TABLE "card_printings" ADD COLUMN "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
-
 -- CreateTable
 CREATE TABLE "decks" (
     "id" UUID NOT NULL,
