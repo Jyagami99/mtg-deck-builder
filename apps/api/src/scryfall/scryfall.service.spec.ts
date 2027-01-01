@@ -96,6 +96,7 @@ describe("ScryfallService", () => {
       update: {
         name: card.name,
         manaCost: card.mana_cost,
+        manaValue: card.cmc,
         colorIdentity: card.color_identity,
         colorIdentityKnown: true,
         typeLine: card.type_line,
