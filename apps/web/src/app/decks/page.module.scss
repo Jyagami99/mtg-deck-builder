@@ -49,3 +49,20 @@ $muted: #a2a0aa;
 .cardActions { display: flex; align-items: center; gap: .8rem; grid-column: 1 / -1; }
 .cardEditForm { display: grid; grid-column: 1 / -1; gap: .65rem; width: 100%; strong { overflow-wrap: anywhere; font-size: .8rem; } label { display: grid; gap: .3rem; color: #d5d2da; font-size: .72rem; } input, select { width: 100%; min-width: 0; padding: .55rem .65rem; border: 1px solid $line; border-radius: 7px; background: #111216; color: #f4f4f5; font: inherit; } }
 .cardEditActions { display: flex; align-items: center; gap: .8rem; .primaryButton { padding: .5rem .75rem; font-size: .72rem; } }
+
+.statsPanel { margin: 1.25rem 0 1.5rem; padding: 1.2rem; border: 1px solid $line; border-radius: 12px; background: #15161b; }
+.statsHeader { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; h3 { margin: .35rem 0 0; font-size: 1.1rem; } }
+.colorIdentity { display: flex; align-items: center; gap: .4rem; color: $muted; font-size: .72rem; }
+.colorChip { display: inline-grid; place-items: center; width: 1.65rem; height: 1.65rem; border-radius: 50%; color: #171717; font-size: .72rem; }
+.colorW { background: #f3e7b1; }.colorU { background: #80b7df; }.colorB { background: #aaa0b6; }.colorR { background: #e58a75; }.colorG { background: #8ebd83; }
+.statCards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .6rem; margin: 1rem 0; article { display: grid; gap: .25rem; padding: .8rem; border: 1px solid $line; border-radius: 8px; background: #1b1c22; } span { color: $muted; font-size: .68rem; } strong { color: #f4f1e9; font-size: 1.35rem; } }
+.statsGrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .8rem; }
+.chartPanel { min-width: 0; padding: 1rem; border: 1px solid $line; border-radius: 9px; background: #1a1b21; h4 { margin: 0 0 .35rem; font-size: .9rem; } p { min-height: 2.5em; margin: 0; color: $muted; font-size: .68rem; line-height: 1.5; } }
+.manaChart { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); align-items: end; gap: .45rem; height: 150px; margin-top: 1rem; }
+.manaColumn { display: flex; height: 100%; min-width: 0; flex-direction: column; align-items: center; justify-content: flex-end; gap: .35rem; strong { color: #eee7d6; font-size: .68rem; } small { color: $muted; font-size: .68rem; } }
+.manaTrack { display: flex; align-items: flex-end; width: 100%; height: 105px; overflow: hidden; border-radius: 5px 5px 0 0; background: #26272e; span { display: block; width: 100%; min-height: 0; border-radius: 5px 5px 0 0; background: linear-gradient(180deg, #d6b66e, #8b6d37); } }
+.typeList { display: grid; gap: .7rem; margin-top: 1rem; }
+.typeRow { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(40px, 2fr) 1.5rem; align-items: center; gap: .5rem; color: #d9d6dd; font-size: .68rem; div { height: 7px; overflow: hidden; border-radius: 5px; background: #292a31; } i { display: block; height: 100%; border-radius: inherit; background: $gold; } strong { text-align: right; font-size: .7rem; } }
+.statsNote { margin: .9rem 0 0; color: $muted; font-size: .67rem; line-height: 1.5; }
+@media (max-width: 760px) { .statCards { grid-template-columns: repeat(3, minmax(0, 1fr)); } .statsGrid { grid-template-columns: 1fr; } }
+@media (max-width: 480px) { .statsHeader { flex-direction: column; } .statCards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
