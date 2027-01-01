@@ -281,7 +281,8 @@ describe("DecksService", () => {
             card: {
               manaCost: "{2}{U}",
               typeLine: "Creature — Wizard",
-              colorIdentity: ["U"]
+              colorIdentity: ["U"],
+              colorIdentityKnown: true
             }
           },
           {
@@ -290,7 +291,8 @@ describe("DecksService", () => {
             card: {
               manaCost: "{2}{W}{U}",
               typeLine: "Legendary Creature — Human",
-              colorIdentity: ["W", "U"]
+              colorIdentity: ["W", "U"],
+              colorIdentityKnown: true
             }
           },
           {
@@ -299,7 +301,8 @@ describe("DecksService", () => {
             card: {
               manaCost: "{R}",
               typeLine: "Instant",
-              colorIdentity: ["R"]
+              colorIdentity: ["R"],
+              colorIdentityKnown: true
             }
           },
           {
@@ -308,7 +311,8 @@ describe("DecksService", () => {
             card: {
               manaCost: null,
               typeLine: "Basic Land — Island",
-              colorIdentity: ["U"]
+              colorIdentity: ["U"],
+              colorIdentityKnown: true
             }
           }
         ]
