@@ -276,6 +276,39 @@ describe("Decks (e2e)", () => {
     expect(detail.body.cards[0].id).toBe(mainboard.body.id);
   });
 
+  it("returns deck composition statistics only to the deck owner", async () => {
+    const deck = await createDeck();
+    await request(app.getHttpServer())
+      .post(`/api/decks/${deck.id}/cards`)
+      .set("Authorization", `Bearer ${accessToken}`)
+      .send({ cardId, quantity: 2, board: "MAINBOARD" })
+      .expect(201);
+
+    const stats = await request(app.getHttpServer())
+      .get(`/api/decks/${deck.id}/stats`)
+      .set("Authorization", `Bearer ${accessToken}`)
+      .expect(200);
+
+    expect(stats.body).toMatchObject({
+      deckId: deck.id,
+      totalCards: 2,
+      mainDeckCards: 2,
+      uniqueCardEntries: 1,
+      boardTotals: { MAINBOARD: 2, SIDEBOARD: 0, COMMANDER: 0 },
+      colorIdentityComplete: false
+    });
+    expect(stats.body.typeDistribution).toContainEqual({
+      type: "artifacts",
+      count: 2
+    });
+    expect(stats.body.manaCurve).toHaveLength(8);
+
+    await request(app.getHttpServer())
+      .get(`/api/decks/${deck.id}/stats`)
+      .set("Authorization", `Bearer ${secondAccessToken}`)
+      .expect(404);
+  });
+
   it("rejects cards and printings that do not match", async () => {
     const deck = await createDeck();
 
