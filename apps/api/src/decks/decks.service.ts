@@ -252,7 +252,8 @@ export class DecksService {
               select: {
                 manaCost: true,
                 typeLine: true,
-                colorIdentity: true
+                colorIdentity: true,
+                colorIdentityKnown: true
               }
             }
           }
@@ -300,7 +301,7 @@ export class DecksService {
       }
 
       mainDeckCards += quantity;
-      if (entry.card.colorIdentity === null) {
+      if (!entry.card.colorIdentityKnown) {
         colorIdentityComplete = false;
       } else {
         for (const color of entry.card.colorIdentity) {
