@@ -32,12 +32,18 @@ export class ScryfallService {
         oracleId: card.oracle_id!,
         name: card.name,
         manaCost: card.mana_cost ?? null,
+        manaValue: card.cmc ?? null,
+        colorIdentity: card.color_identity ?? [],
+        colorIdentityKnown: Array.isArray(card.color_identity),
         typeLine: card.type_line,
         oracleText: card.oracle_text ?? null
       },
       update: {
         name: card.name,
         manaCost: card.mana_cost ?? null,
+        manaValue: card.cmc ?? null,
+        colorIdentity: card.color_identity ?? [],
+        colorIdentityKnown: Array.isArray(card.color_identity),
         typeLine: card.type_line,
         oracleText: card.oracle_text ?? null
       }

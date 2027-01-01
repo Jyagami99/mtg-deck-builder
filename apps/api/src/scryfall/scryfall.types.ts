@@ -3,6 +3,8 @@ export interface ScryfallCard {
   oracle_id?: string;
   name: string;
   mana_cost?: string;
+  cmc?: number;
+  color_identity?: string[];
   type_line: string;
   oracle_text?: string;
   set: string;

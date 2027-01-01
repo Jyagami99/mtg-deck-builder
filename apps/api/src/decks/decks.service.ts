@@ -242,6 +242,123 @@ export class DecksService {
     return { deleted: true };
   }
 
+  async getStats(userId: string, deckId: string) {
+    const deck = await this.prisma.deck.findFirst({
+      where: { id: deckId, userId },
+      include: {
+        cards: {
+          include: {
+            card: {
+              select: {
+                manaCost: true,
+                manaValue: true,
+                typeLine: true,
+                colorIdentity: true,
+                colorIdentityKnown: true
+              }
+            }
+          }
+        }
+      }
+    });
+
+    if (!deck) {
+      throw new NotFoundException("Deck was not found.");
+    }
+
+    const boardTotals = {
+      MAINBOARD: 0,
+      SIDEBOARD: 0,
+      COMMANDER: 0
+    };
+    const typeTotals = {
+      creatures: 0,
+      lands: 0,
+      artifacts: 0,
+      enchantments: 0,
+      instants: 0,
+      sorceries: 0,
+      planeswalkers: 0,
+      battles: 0
+    };
+    const manaCurve = Array.from({ length: 8 }, (_, value) => ({
+      manaValue: value,
+      label: value === 7 ? "7+" : String(value),
+      count: 0
+    }));
+    const colorIdentity = new Set<string>();
+    let colorIdentityComplete = true;
+    let totalCards = 0;
+    let mainDeckCards = 0;
+
+    for (const entry of deck.cards) {
+      const quantity = entry.quantity;
+      boardTotals[entry.board] += quantity;
+      totalCards += quantity;
+
+      // Sideboard entries are reported separately and do not affect the main deck analysis.
+      if (entry.board === "SIDEBOARD") {
+        continue;
+      }
+
+      mainDeckCards += quantity;
+      if (!entry.card.colorIdentityKnown) {
+        colorIdentityComplete = false;
+      } else {
+        for (const color of entry.card.colorIdentity) {
+          colorIdentity.add(color);
+        }
+      }
+
+      const typeLine = entry.card.typeLine.toLowerCase();
+      if (typeLine.includes("creature")) typeTotals.creatures += quantity;
+      if (typeLine.includes("land")) typeTotals.lands += quantity;
+      if (typeLine.includes("artifact")) typeTotals.artifacts += quantity;
+      if (typeLine.includes("enchantment")) typeTotals.enchantments += quantity;
+      if (typeLine.includes("instant")) typeTotals.instants += quantity;
+      if (typeLine.includes("sorcery")) typeTotals.sorceries += quantity;
+      if (typeLine.includes("planeswalker")) typeTotals.planeswalkers += quantity;
+      if (typeLine.includes("battle")) typeTotals.battles += quantity;
+
+      if (!typeLine.includes("land")) {
+        const manaValue = entry.card.manaValue ?? this.calculateManaValue(entry.card.manaCost);
+        const bucket = Math.min(Math.floor(manaValue), 7);
+        manaCurve[bucket].count += quantity;
+      }
+    }
+
+    return {
+      deckId: deck.id,
+      format: deck.format,
+      totalCards,
+      mainDeckCards,
+      uniqueCardEntries: deck.cards.length,
+      boardTotals,
+      colorIdentity: ["W", "U", "B", "R", "G"].filter((color) =>
+        colorIdentity.has(color)
+      ),
+      colorIdentityComplete,
+      typeDistribution: Object.entries(typeTotals).map(([type, count]) => ({
+        type,
+        count
+      })),
+      manaCurve
+    };
+  }
+
+  private calculateManaValue(manaCost: string | null): number {
+    if (!manaCost) return 0;
+
+    const symbols: string[] = manaCost.match(/\{[^}]+\}/g) ?? [];
+    return symbols.reduce<number>((total: number, rawSymbol: string) => {
+      const symbol = rawSymbol.slice(1, -1).toUpperCase();
+      const numeric = symbol.match(/^\d+/);
+      if (numeric) return total + Number(numeric[0]);
+      if (symbol === "X" || symbol === "Y" || symbol === "Z") return total;
+      return total + 1;
+    }, 0);
+  }
+
   private async ensureDeckExists(userId: string, deckId: string) {
     const deck = await this.prisma.deck.findFirst({
       where: { id: deckId, userId },
