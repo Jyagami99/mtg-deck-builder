@@ -3,7 +3,9 @@ import {
   Injectable,
   NotFoundException
 } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { AddCollectionItemDto } from "./dto/add-collection-item.dto";
+import { ListCollectionQueryDto } from "./dto/list-collection-query.dto";
 import { UpdateCollectionItemDto } from "./dto/update-collection-item.dto";
 import { PrismaService } from "../prisma/prisma.service";
 
@@ -19,14 +21,77 @@ const collectionInclude = {
 export class CollectionService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll(userId: string) {
-    const items = await this.prisma.collectionItem.findMany({
-      where: { userId },
-      orderBy: [{ updatedAt: "desc" }],
-      include: collectionInclude
-    });
+  async findAll(userId: string, query: ListCollectionQueryDto) {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 20;
+    const search = query.search?.trim();
 
-    return { data: items };
+    const where: Prisma.CollectionItemWhereInput = {
+      userId,
+      ...(query.condition && { condition: query.condition }),
+      ...(query.finish && { finish: query.finish }),
+      ...(search && {
+        printing: {
+          card: {
+            name: { contains: search, mode: "insensitive" }
+          }
+        }
+      })
+    };
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.collectionItem.findMany({
+        where,
+        orderBy: [{ updatedAt: "desc" }],
+        skip: (page - 1) * limit,
+        take: limit,
+        include: collectionInclude
+      }),
+      this.prisma.collectionItem.count({ where })
+    ]);
+
+    return {
+      data: items,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit)
+      }
+    };
+  }
+
+  async getStats(userId: string) {
+    const [summary, conditionGroups, finishGroups] = await this.prisma.$transaction([
+      this.prisma.collectionItem.aggregate({
+        where: { userId },
+        _sum: { quantity: true },
+        _count: { id: true }
+      }),
+      this.prisma.collectionItem.groupBy({
+        by: ["condition"],
+        where: { userId },
+        _sum: { quantity: true }
+      }),
+      this.prisma.collectionItem.groupBy({
+        by: ["finish"],
+        where: { userId },
+        _sum: { quantity: true }
+      })
+    ]);
+
+    return {
+      totalCards: summary._sum.quantity ?? 0,
+      uniqueItems: summary._count.id,
+      byCondition: conditionGroups.map(group => ({
+        condition: group.condition,
+        quantity: group._sum.quantity ?? 0
+      })),
+      byFinish: finishGroups.map(group => ({
+        finish: group.finish,
+        quantity: group._sum.quantity ?? 0
+      }))
+    };
   }
 
   async add(userId: string, dto: AddCollectionItemDto) {
@@ -39,7 +104,7 @@ export class CollectionService {
       throw new NotFoundException("Card printing was not found.");
     }
 
-    const item = await this.prisma.collectionItem.upsert({
+    return this.prisma.collectionItem.upsert({
       where: {
         userId_printingId_condition_finish: {
           userId,
@@ -60,8 +125,6 @@ export class CollectionService {
       },
       include: collectionInclude
     });
-
-    return item;
   }
 
   async update(userId: string, itemId: string, dto: UpdateCollectionItemDto) {
