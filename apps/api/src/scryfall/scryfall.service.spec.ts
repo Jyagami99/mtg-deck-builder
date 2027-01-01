@@ -87,12 +87,15 @@ describe("ScryfallService", () => {
         name: card.name,
         manaCost: card.mana_cost,
         colorIdentity: card.color_identity,
+        colorIdentityKnown: true,
         typeLine: card.type_line,
         oracleText: card.oracle_text
       },
       update: {
         name: card.name,
         manaCost: card.mana_cost,
+        colorIdentity: card.color_identity,
+        colorIdentityKnown: true,
         typeLine: card.type_line,
         oracleText: card.oracle_text
       }
