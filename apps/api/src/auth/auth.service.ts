@@ -71,6 +71,24 @@ export class AuthService {
     };
   }
 
+  async getProfile(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        displayName: true,
+        createdAt: true
+      }
+    });
+
+    if (!user) {
+      throw new UnauthorizedException("User account is no longer available.");
+    }
+
+    return user;
+  }
+
   private signToken(userId: string, email: string) {
     return this.jwtService.signAsync({ sub: userId, email });
   }
