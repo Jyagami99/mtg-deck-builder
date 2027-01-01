@@ -15,6 +15,6 @@ export class UpdateDeckDto {
 
   @IsOptional()
   @IsString()
-  @IsIn(DECK_FORMATS)
+  @IsIn([...DECK_FORMATS])
   format?: string;
 }
