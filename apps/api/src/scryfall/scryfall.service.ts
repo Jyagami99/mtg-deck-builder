@@ -8,7 +8,11 @@ import {
 import { ConfigService } from "@nestjs/config";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
-import { ScryfallCard, ScryfallError } from "./scryfall.types";
+import {
+  ScryfallCard,
+  ScryfallError,
+  ScryfallSearchResponse
+} from "./scryfall.types";
 
 @Injectable()
 export class ScryfallService {
@@ -49,11 +53,120 @@ export class ScryfallService {
       }
     });
 
-    const printing = await this.prisma.cardPrinting.upsert({
+    const printing = await this.upsertPrinting(savedCard.id, card);
+    await this.syncPrintings(savedCard.id, card.oracle_id!);
+
+    return {
+      card: savedCard,
+      printing
+    };
+  }
+
+  private async syncPrintings(cardId: string, oracleId: string): Promise<void> {
+    let nextPage: string | null = this.buildPrintingsSearchUrl(oracleId);
+
+    while (nextPage) {
+      const result = await this.fetchPrintingsPage(nextPage);
+
+      for (const printing of result.data) {
+        this.validateCard(printing);
+
+        if (printing.oracle_id !== oracleId) {
+          this.logger.warn(
+            `Skipping Scryfall printing ${printing.id}: oracle_id mismatch.`
+          );
+          continue;
+        }
+
+        await this.upsertPrinting(cardId, printing);
+      }
+
+      nextPage = result.has_more ? result.next_page ?? null : null;
+
+      if (result.has_more && !nextPage) {
+        throw new BadGatewayException(
+          "Scryfall indicated more printings but did not provide a next page."
+        );
+      }
+    }
+  }
+
+  private buildPrintingsSearchUrl(oracleId: string): string {
+    const url = new URL(`${this.baseUrl}/cards/search`);
+    url.searchParams.set("q", `oracleid:${oracleId} lang:any`);
+    url.searchParams.set("unique", "prints");
+    url.searchParams.set("order", "released");
+    url.searchParams.set("dir", "desc");
+    return url.toString();
+  }
+
+  private async fetchPrintingsPage(
+    pageUrl: string
+  ): Promise<ScryfallSearchResponse> {
+    await this.waitForRateLimit();
+
+    let response: Response;
+
+    try {
+      response = await fetch(pageUrl, {
+        headers: {
+          "User-Agent":
+            this.config.get<string>("SCRYFALL_USER_AGENT") ??
+            "MTGDeckBuilder/0.1.0 (+https://github.com/Jyagami99/mtg-deck-builder)",
+          Accept: "application/json"
+        },
+        signal: AbortSignal.timeout(10000)
+      });
+    } catch (error) {
+      this.logger.error("Could not connect to Scryfall", error);
+      throw new ServiceUnavailableException(
+        "Could not connect to the Scryfall API."
+      );
+    }
+
+    const payload = (await response.json()) as
+      | ScryfallSearchResponse
+      | ScryfallError;
+
+    if (!response.ok) {
+      const details =
+        "details" in payload && payload.details
+          ? payload.details
+          : "Scryfall request failed.";
+
+      if (response.status === 429) {
+        throw new ServiceUnavailableException(
+          "Scryfall rate limit reached. Please wait before trying again."
+        );
+      }
+
+      this.logger.warn(
+        `Scryfall printing search returned HTTP ${response.status}: ${details}`
+      );
+      throw new BadGatewayException(
+        "Scryfall could not retrieve the card printings."
+      );
+    }
+
+    if (
+      !("data" in payload) ||
+      !Array.isArray(payload.data) ||
+      typeof payload.has_more !== "boolean"
+    ) {
+      throw new BadGatewayException(
+        "Scryfall returned an invalid printing search response."
+      );
+    }
+
+    return payload as ScryfallSearchResponse;
+  }
+
+  private async upsertPrinting(cardId: string, card: ScryfallCard) {
+    return this.prisma.cardPrinting.upsert({
       where: { scryfallId: card.id },
       create: {
         scryfallId: card.id,
-        cardId: savedCard.id,
+        cardId,
         setCode: card.set,
         collectorNumber: card.collector_number,
         language: card.lang,
@@ -63,7 +176,7 @@ export class ScryfallService {
         releasedAt: card.released_at ? new Date(card.released_at) : null
       },
       update: {
-        cardId: savedCard.id,
+        cardId,
         setCode: card.set,
         collectorNumber: card.collector_number,
         language: card.lang,
@@ -73,11 +186,6 @@ export class ScryfallService {
         releasedAt: card.released_at ? new Date(card.released_at) : null
       }
     });
-
-    return {
-      card: savedCard,
-      printing
-    };
   }
 
   private async fetchNamedCard(name: string): Promise<ScryfallCard> {
@@ -105,9 +213,7 @@ export class ScryfallService {
       );
     }
 
-    const payload = (await response.json()) as
-      | ScryfallCard
-      | ScryfallError;
+    const payload = (await response.json()) as ScryfallCard | ScryfallError;
 
     if (!response.ok) {
       const details =
