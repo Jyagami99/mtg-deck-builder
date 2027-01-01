@@ -61,17 +61,11 @@ cp .env.example .env
 docker compose up -d postgres redis
 ```
 
-Instale as dependências JavaScript na raiz (também necessário após alterações nos workspaces):
-
-```bash
-npm install
-```
-
-Gere o Prisma Client e aplique a migration inicial. Execute os comandos na raiz do repositório:
+Gere o Prisma Client e aplique as migrations. Execute os comandos na raiz do repositório:
 
 ```bash
 npm run db:generate --workspace=@mtg-deck-builder/api
-npm run db:migrate --workspace=@mtg-deck-builder/api -- --name init
+npm run db:migrate --workspace=@mtg-deck-builder/api
 ```
 
 Inicie a API:
@@ -81,6 +75,14 @@ npm run dev:api
 ```
 
 O schema separa `Card` (identidade lógica da carta, identificada pelo `oracle_id` da Scryfall) de `CardPrinting` (uma impressão específica, identificada pelo `id` da Scryfall). A camada de coleção utiliza `User` e `CollectionItem`: cada item pertence a um usuário e referencia uma impressão específica, mantendo quantidade, estado de conservação e acabamento.
+
+### Decks
+
+Cada deck pertence a um usuário e possui um formato. Os formatos aceitos atualmente são `COMMANDER`, `STANDARD`, `PIONEER`, `MODERN`, `LEGACY`, `VINTAGE`, `PAUPER`, `BRAWL`, `OATHBREAKER`, `HISTORIC`, `EXPLORER`, `TIMELESS` e `CUSTOM`.
+
+Uma carta pode possuir um registro por seção do deck (`MAINBOARD`, `SIDEBOARD` ou `COMMANDER`). Adicionar novamente a mesma carta na mesma seção incrementa a quantidade; adicioná-la em outra seção cria um registro separado. As regras de legalidade, tamanho e composição específicas de cada formato ainda serão implementadas.
+
+Para remover a impressão selecionada de um registro sem remover a carta do deck, envie explicitamente `null` em `printingId` no PATCH.
 
 ### Endpoints disponíveis
 
@@ -96,11 +98,19 @@ O schema separa `Card` (identidade lógica da carta, identificada pelo `oracle_i
 | GET | `/api/auth/me` | Retorna o perfil associado ao token Bearer |
 | GET | `/api/collection` | Lista itens com paginação e filtros `search`, `condition` e `finish` |
 | GET | `/api/collection/stats` | Retorna estatísticas agregadas da coleção |
-| POST | `/api/collection/items` | Adiciona uma impressão à coleção (incrementa quantidade se já existir a mesma combinação) |
+| POST | `/api/collection/items` | Adiciona uma impressão à coleção |
 | PATCH | `/api/collection/items/:id` | Atualiza quantidade, condição ou acabamento |
-| DELETE | `/api/collection/items/:id` | Remove um item da coleção |\n| GET | `/api/decks` | Lista os decks do usuário autenticado |\n| POST | `/api/decks` | Cria um deck (formato padrão: `COMMANDER`) |\n| GET | `/api/decks/:id` | Consulta um deck e suas cartas |\n| PATCH | `/api/decks/:id` | Atualiza nome, descrição ou formato |\n| DELETE | `/api/decks/:id` | Remove um deck e suas associações de cartas |\n| POST | `/api/decks/:deckId/cards` | Adiciona uma carta ao deck |\n| PATCH | `/api/decks/:deckId/cards/:deckCardId` | Atualiza quantidade, seção ou impressão da carta |\n| DELETE | `/api/decks/:deckId/cards/:deckCardId` | Remove uma carta do deck |
+| DELETE | `/api/collection/items/:id` | Remove um item da coleção |
+| GET | `/api/decks` | Lista os decks do usuário autenticado |
+| POST | `/api/decks` | Cria um deck (formato padrão: `COMMANDER`) |
+| GET | `/api/decks/:id` | Consulta um deck e suas cartas |
+| PATCH | `/api/decks/:id` | Atualiza nome, descrição ou formato |
+| DELETE | `/api/decks/:id` | Remove um deck e suas associações de cartas |
+| POST | `/api/decks/:deckId/cards` | Adiciona uma carta ao deck |
+| PATCH | `/api/decks/:deckId/cards/:deckCardId` | Atualiza quantidade, seção ou impressão da carta |
+| DELETE | `/api/decks/:deckId/cards/:deckCardId` | Remove uma carta do deck |
 
-A listagem retorna `data` e metadados em `pagination`. A busca é feita somente nas cartas já persistidas no banco. Para importar uma carta da Scryfall, envie um JSON com o campo `name` para `POST /api/cards/import`, por exemplo `{ "name": "Sol Ring" }`. A operação salva ou atualiza a carta e a impressão retornada pela Scryfall.
+A listagem de cartas retorna `data` e metadados em `pagination`. A busca é feita somente nas cartas já persistidas no banco. Para importar uma carta da Scryfall, envie um JSON com o campo `name` para `POST /api/cards/import`, por exemplo `{ "name": "Sol Ring" }`. A operação salva ou atualiza a carta e a impressão retornada pela Scryfall.
 
 Inicie o frontend:
 
@@ -149,7 +159,7 @@ curl http://localhost:3001/api/auth/me \
   -H "Authorization: Bearer TOKEN"
 ```
 
-Senhas são armazenadas com Argon2id. O endpoint `/api/auth/me` exige um JWT válido. Todos os endpoints `/api/collection` e `/api/decks` também exigem `Authorization: Bearer TOKEN`. O identificador do usuário é obtido exclusivamente do token; não envie `userId` no corpo da requisição. Ao adicionar a mesma impressão com a mesma condição e acabamento, a quantidade existente é incrementada. A listagem aceita `page`, `limit` (máximo 100), `search` (nome da carta), `condition` e `finish`. O endpoint `/api/collection/stats` retorna total de cartas físicas, registros únicos e agrupamentos por condição e acabamento.
+Senhas são armazenadas com Argon2id. O endpoint `/api/auth/me` exige um JWT válido. Todos os endpoints `/api/collection` e `/api/decks` também exigem `Authorization: Bearer TOKEN`. O identificador do usuário é obtido exclusivamente do token; não envie `userId` no corpo da requisição. A listagem da coleção aceita `page`, `limit` (máximo 100), `search` (nome da carta), `condition` e `finish`. O endpoint `/api/collection/stats` retorna total de cartas físicas, registros únicos e agrupamentos por condição e acabamento.
 
 ## Princípios de arquitetura
 
@@ -162,4 +172,4 @@ Senhas são armazenadas com Argon2id. O endpoint `/api/auth/me` exige um JWT vá
 
 ## Status
 
-Fundação do monorepo com persistência PostgreSQL/Prisma, consulta e importação individual de cartas pela Scryfall, autenticação JWT e operações básicas de coleção pessoal. O gerenciamento inicial de decks está disponível por meio do `DecksModule`. Validação de regras de formato, sincronização em lote e reconhecimento visual real serão implementados incrementalmente.
+Fundação do monorepo com persistência PostgreSQL/Prisma, consulta e importação individual de cartas pela Scryfall, autenticação JWT e operações básicas de coleção. O gerenciamento inicial de decks está disponível por meio do `DecksModule`. Validação de regras específicas dos formatos, sincronização em lote e reconhecimento visual real serão implementados incrementalmente.
