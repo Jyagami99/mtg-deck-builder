@@ -91,6 +91,9 @@ O schema separa `Card` (identidade lógica da carta, identificada pelo `oracle_i
 | GET | `/api/cards?search=dragon&page=1&limit=20` | Busca por nome ou linha de tipo |
 | GET | `/api/cards/:id` | Consulta uma carta e suas impressões |
 | POST | `/api/cards/import` | Busca uma carta pelo nome na Scryfall e importa sua impressão |
+| POST | `/api/auth/register` | Cria uma conta e retorna um token JWT |
+| POST | `/api/auth/login` | Autentica e retorna um token JWT |
+| GET | `/api/auth/me` | Retorna o perfil associado ao token Bearer |
 
 A listagem retorna `data` e metadados em `pagination`. A busca é feita somente nas cartas já persistidas no banco. Para importar uma carta da Scryfall, envie um JSON com o campo `name` para `POST /api/cards/import`, por exemplo `{ "name": "Sol Ring" }`. A operação salva ou atualiza a carta e a impressão retornada pela Scryfall.
 
@@ -113,6 +116,35 @@ O serviço Python possui ambiente e dependências próprios. Consulte [services/
 | Recognition docs | http://localhost:8000/docs |
 | PostgreSQL | localhost:5432 |
 | Redis | localhost:6379 |
+
+### Autenticação
+
+Configure `JWT_SECRET` no arquivo `.env` com um valor aleatório e secreto (pelo menos 32 caracteres). `JWT_EXPIRES_IN` define a validade do token e, por padrão, é `1h`.
+
+Cadastro:
+
+```bash
+curl -X POST http://localhost:3001/api/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"email":"player@example.com","password":"a-strong-password-123","displayName":"Player"}'
+```
+
+Login:
+
+```bash
+curl -X POST http://localhost:3001/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"player@example.com","password":"a-strong-password-123"}'
+```
+
+Perfil autenticado (substitua `TOKEN` pelo `accessToken` retornado):
+
+```bash
+curl http://localhost:3001/api/auth/me \
+  -H "Authorization: Bearer TOKEN"
+```
+
+Senhas são armazenadas com Argon2id. O endpoint `/api/auth/me` exige um JWT válido.
 
 ## Princípios de arquitetura
 
