@@ -10,6 +10,7 @@ module.exports = {
       }
     ]
   },
+  setupFiles: ["reflect-metadata"],
   collectCoverageFrom: ["**/*.(t|j)s"],
   coverageDirectory: "../coverage",
   testEnvironment: "node"
