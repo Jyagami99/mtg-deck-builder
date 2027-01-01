@@ -60,7 +60,11 @@ describe("ScryfallService", () => {
   it("fetches a named card and upserts its oracle card and printing", async () => {
     const savedCard = { id: "card-db-id", name: "Sol Ring" };
     const savedPrinting = { id: "printing-db-id", cardId: savedCard.id };
-    fetchSpy.mockResolvedValue(mockResponse(200, card));
+    fetchSpy
+      .mockResolvedValueOnce(mockResponse(200, card))
+      .mockResolvedValueOnce(
+        mockResponse(200, { data: [card], has_more: false })
+      );
     prismaMock.card.upsert.mockResolvedValue(savedCard);
     prismaMock.cardPrinting.upsert.mockResolvedValue(savedPrinting);
 
@@ -69,10 +73,24 @@ describe("ScryfallService", () => {
       printing: savedPrinting
     });
 
-    expect(fetchSpy).toHaveBeenCalledWith(
+    expect(fetchSpy).toHaveBeenNthCalledWith(
+      1,
       expect.objectContaining({
         href: "https://api.scryfall.com/cards/named?exact=Sol+Ring"
       }),
+      expect.objectContaining({
+        headers: {
+          "User-Agent": "TestAgent/1.0",
+          Accept: "application/json"
+        },
+        signal: expect.any(AbortSignal)
+      })
+    );
+    expect(fetchSpy).toHaveBeenNthCalledWith(
+      2,
+      expect.stringContaining(
+        "https://api.scryfall.com/cards/search?q=oracleid%3Aoracle-uuid+lang%3Aany"
+      ),
       expect.objectContaining({
         headers: {
           "User-Agent": "TestAgent/1.0",
@@ -103,6 +121,7 @@ describe("ScryfallService", () => {
         oracleText: card.oracle_text
       }
     });
+    expect(prismaMock.cardPrinting.upsert).toHaveBeenCalledTimes(2);
     expect(prismaMock.cardPrinting.upsert).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { scryfallId: card.id },
@@ -114,6 +133,57 @@ describe("ScryfallService", () => {
           releasedAt: new Date(card.released_at)
         }),
         update: expect.objectContaining({ cardId: savedCard.id })
+      })
+    );
+  });
+
+  it("fetches every page and upserts all unique printings", async () => {
+    const secondPrinting = {
+      ...card,
+      id: "second-printing-uuid",
+      set: "mrd",
+      collector_number: "232",
+      released_at: "2003-10-02"
+    };
+    const thirdPrinting = {
+      ...card,
+      id: "third-printing-uuid",
+      set: "ima",
+      collector_number: "225",
+      released_at: "2017-11-17"
+    };
+
+    fetchSpy
+      .mockResolvedValueOnce(mockResponse(200, card))
+      .mockResolvedValueOnce(
+        mockResponse(200, {
+          data: [card, secondPrinting],
+          has_more: true,
+          next_page: "https://api.scryfall.com/cards/search?page=2"
+        })
+      )
+      .mockResolvedValueOnce(
+        mockResponse(200, { data: [thirdPrinting], has_more: false })
+      );
+    prismaMock.card.upsert.mockResolvedValue({ id: "card-db-id" });
+    prismaMock.cardPrinting.upsert.mockResolvedValue({ id: "printing-db-id" });
+
+    await service.importCardByName("Sol Ring");
+
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
+    expect(fetchSpy).toHaveBeenLastCalledWith(
+      "https://api.scryfall.com/cards/search?page=2",
+      expect.objectContaining({ headers: expect.any(Object) })
+    );
+    expect(prismaMock.cardPrinting.upsert).toHaveBeenCalledTimes(4);
+    expect(prismaMock.cardPrinting.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { scryfallId: secondPrinting.id }
+      })
+    );
+    expect(prismaMock.cardPrinting.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { scryfallId: thirdPrinting.id }
       })
     );
   });
@@ -174,7 +244,11 @@ describe("ScryfallService", () => {
       released_at: undefined,
       image_uris: undefined
     };
-    fetchSpy.mockResolvedValue(mockResponse(200, cardWithoutOptionals));
+    fetchSpy
+      .mockResolvedValueOnce(mockResponse(200, cardWithoutOptionals))
+      .mockResolvedValueOnce(
+        mockResponse(200, { data: [cardWithoutOptionals], has_more: false })
+      );
     prismaMock.card.upsert.mockResolvedValue({ id: "card-db-id" });
     prismaMock.cardPrinting.upsert.mockResolvedValue({ id: "printing-db-id" });
 

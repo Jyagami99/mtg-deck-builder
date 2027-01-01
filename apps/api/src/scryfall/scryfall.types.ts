@@ -14,6 +14,13 @@ export interface ScryfallCard {
   image_uris?: Record<string, string>;
 }
 
+export interface ScryfallSearchResponse {
+  data: ScryfallCard[];
+  has_more: boolean;
+  next_page?: string;
+  total_cards?: number;
+}
+
 export interface ScryfallError {
   object?: string;
   code?: string;
