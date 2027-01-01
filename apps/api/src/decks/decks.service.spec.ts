@@ -326,6 +326,7 @@ describe("DecksService", () => {
           COMMANDER: 1
         },
         colorIdentity: ["W", "U"],
+        colorIdentityComplete: true,
         typeDistribution: [
           { type: "creatures", count: 3 },
           { type: "lands", count: 5 },
