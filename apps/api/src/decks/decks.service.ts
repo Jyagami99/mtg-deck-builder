@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException
 } from "@nestjs/common";
@@ -130,9 +131,10 @@ export class DecksService {
 
     return this.prisma.deckCard.upsert({
       where: {
-        deckId_cardId: {
+        deckId_cardId_board: {
           deckId,
-          cardId: dto.cardId
+          cardId: dto.cardId,
+          board: dto.board
         }
       },
       create: {
@@ -144,7 +146,6 @@ export class DecksService {
       },
       update: {
         quantity: { increment: dto.quantity },
-        board: dto.board,
         ...(dto.printingId && { printingId: dto.printingId })
       },
       include: {
@@ -170,16 +171,16 @@ export class DecksService {
 
     await this.ensureDeckExists(userId, deckId);
 
+    const deckCard = await this.prisma.deckCard.findFirst({
+      where: { id: deckCardId, deckId, deck: { userId } },
+      select: { id: true, cardId: true, board: true }
+    });
+
+    if (!deckCard) {
+      throw new NotFoundException("Deck card was not found.");
+    }
+
     if (dto.printingId) {
-      const deckCard = await this.prisma.deckCard.findFirst({
-        where: { id: deckCardId, deckId },
-        select: { cardId: true }
-      });
-
-      if (!deckCard) {
-        throw new NotFoundException("Deck card was not found.");
-      }
-
       const printing = await this.prisma.cardPrinting.findFirst({
         where: { id: dto.printingId, cardId: deckCard.cardId },
         select: { id: true }
@@ -192,22 +193,32 @@ export class DecksService {
       }
     }
 
-    const result = await this.prisma.deckCard.updateMany({
-      where: {
-        id: deckCardId,
-        deckId,
-        deck: { userId }
-      },
+    if (dto.board !== undefined && dto.board !== deckCard.board) {
+      const existingInTargetBoard = await this.prisma.deckCard.findFirst({
+        where: {
+          deckId,
+          cardId: deckCard.cardId,
+          board: dto.board,
+          id: { not: deckCardId }
+        },
+        select: { id: true }
+      });
+
+      if (existingInTargetBoard) {
+        throw new ConflictException(
+          "This card already exists in the target board. Update its quantity there instead."
+        );
+      }
+    }
+
+    await this.prisma.deckCard.update({
+      where: { id: deckCardId },
       data: {
         ...(dto.quantity !== undefined && { quantity: dto.quantity }),
         ...(dto.board !== undefined && { board: dto.board }),
         ...(dto.printingId !== undefined && { printingId: dto.printingId })
       }
     });
-
-    if (result.count === 0) {
-      throw new NotFoundException("Deck card was not found.");
-    }
 
     return this.prisma.deckCard.findFirst({
       where: { id: deckCardId, deckId, deck: { userId } },
