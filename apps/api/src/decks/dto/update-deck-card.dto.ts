@@ -13,7 +13,8 @@ export class UpdateDeckCardDto {
   @IsEnum(DeckCardBoard)
   board?: DeckCardBoard;
 
+  // Explicit null clears the selected printing.
   @IsOptional()
   @IsUUID()
-  printingId?: string;
+  printingId?: string | null;
 }
