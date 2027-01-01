@@ -251,6 +251,7 @@ export class DecksService {
             card: {
               select: {
                 manaCost: true,
+                manaValue: true,
                 typeLine: true,
                 colorIdentity: true,
                 colorIdentityKnown: true
@@ -320,8 +321,8 @@ export class DecksService {
       if (typeLine.includes("battle")) typeTotals.battles += quantity;
 
       if (!typeLine.includes("land")) {
-        const manaValue = this.calculateManaValue(entry.card.manaCost);
-        const bucket = Math.min(manaValue, 7);
+        const manaValue = entry.card.manaValue ?? this.calculateManaValue(entry.card.manaCost);
+        const bucket = Math.min(Math.floor(manaValue), 7);
         manaCurve[bucket].count += quantity;
       }
     }
