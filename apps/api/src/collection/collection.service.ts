@@ -71,11 +71,13 @@ export class CollectionService {
       this.prisma.collectionItem.groupBy({
         by: ["condition"],
         where: { userId },
+        orderBy: { condition: "asc" },
         _sum: { quantity: true }
       }),
       this.prisma.collectionItem.groupBy({
         by: ["finish"],
         where: { userId },
+        orderBy: { finish: "asc" },
         _sum: { quantity: true }
       })
     ]);
@@ -85,7 +87,7 @@ export class CollectionService {
       uniqueItems: summary._count.id,
       byCondition: conditionGroups.map(group => ({
         condition: group.condition,
-        quantity: group._sum.quantity ?? 0
+        quantity: group._sum?.quantity ?? 0
       })),
       byFinish: finishGroups.map(group => ({
         finish: group.finish,
