@@ -12,7 +12,7 @@ model Card {
   oracleId    String         @unique @map("oracle_id") @db.Uuid
   name        String
   manaCost    String?        @map("mana_cost")
-  colorIdentity String[]      @default([]) @map("color_identity")
+  colorIdentity String[]?     @map("color_identity")
   typeLine    String         @map("type_line")
   oracleText  String?        @map("oracle_text")
   createdAt   DateTime       @default(now()) @map("created_at")
