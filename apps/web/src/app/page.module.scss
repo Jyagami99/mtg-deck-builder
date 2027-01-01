@@ -12,7 +12,7 @@ $muted: #a2a0aa;
 .lead, .panelHeading p { color: $muted; line-height: 1.6; }
 .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin: 2rem 0 1.25rem; padding: .3rem; background: #111216; border-radius: 10px; button { padding: .7rem; border: 0; border-radius: 7px; color: $muted; background: transparent; cursor: pointer; } .activeTab { color: #f5f1e7; background: #303039; } }
 .form { display: grid; gap: 1rem; label { display: grid; gap: .45rem; color: #d5d2da; font-size: .85rem; } input { width: 100%; } small { color: $muted; } }
-input, select { min-width: 0; padding: .8rem .9rem; border: 1px solid $line; border-radius: 8px; outline: none; background: #111216; color: #f4f4f5; font: inherit; &:focus { border-color: $gold; } }
+.form input, .addFields input, .addFields select { min-width: 0; padding: .8rem .9rem; border: 1px solid $line; border-radius: 8px; outline: none; background: #111216; color: #f4f4f5; font: inherit; &:focus { border-color: $gold; } }
 .primaryButton { border: 1px solid $gold; border-radius: 8px; padding: .85rem 1.2rem; background: $gold; color: #17150f; font-weight: 750; cursor: pointer; &:disabled { opacity: .55; cursor: wait; } }
 .ghostButton, .removeButton { border: 1px solid $line; border-radius: 7px; padding: .5rem .8rem; background: transparent; color: #d8d5dc; cursor: pointer; }
 .dashboard { max-width: 1320px; margin: 3.5rem auto; }
