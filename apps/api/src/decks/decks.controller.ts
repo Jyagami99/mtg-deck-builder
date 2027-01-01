@@ -43,6 +43,14 @@ export class DecksController {
     return this.decksService.findOne(request.user.userId, id);
   }
 
+  @Get(":id/stats")
+  getStats(
+    @Req() request: AuthenticatedRequest,
+    @Param("id", new ParseUUIDPipe()) id: string
+  ) {
+    return this.decksService.getStats(request.user.userId, id);
+  }
+
   @Patch(":id")
   update(
     @Req() request: AuthenticatedRequest,
