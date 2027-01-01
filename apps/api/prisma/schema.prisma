@@ -128,7 +128,7 @@ model DeckCard {
   card       Card          @relation(fields: [cardId], references: [id], onDelete: Restrict)
   printing   CardPrinting? @relation(fields: [printingId], references: [id], onDelete: SetNull)
 
-  @@unique([deckId, cardId])
+  @@unique([deckId, cardId, board])
   @@index([deckId])
   @@index([cardId])
   @@index([printingId])
