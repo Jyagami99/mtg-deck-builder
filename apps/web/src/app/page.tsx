@@ -205,7 +205,7 @@ export default function HomePage() {
         })
       }, token);
       setEditing(null);
-      await loadCollection(token);
+      await loadCollection(token, { search, condition: conditionFilter, finish: finishFilter, page });
       setMessage("Item atualizado.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não foi possível atualizar o item.");
@@ -218,7 +218,7 @@ export default function HomePage() {
     setBusy(true); setError(""); setMessage("");
     try {
       await request(`/collection/items/${id}`, { method: "DELETE" }, token);
-      await loadCollection(token);
+      await loadCollection(token, { search, condition: conditionFilter, finish: finishFilter, page });
       setMessage("Item removido da coleção.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não foi possível remover o item.");
