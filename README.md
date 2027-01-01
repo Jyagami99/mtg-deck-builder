@@ -71,7 +71,7 @@ Gere o Prisma Client e aplique a migration inicial. Execute os comandos na raiz 
 
 ```bash
 npm run db:generate --workspace=@mtg-deck-builder/api
-DATABASE_URL=postgresql://mtg:mtg_local_dev@localhost:5432/mtg_deck_builder npm run db:migrate --workspace=@mtg-deck-builder/api -- --name init
+npm run db:migrate --workspace=@mtg-deck-builder/api -- --name init
 ```
 
 Inicie a API:
@@ -80,7 +80,7 @@ Inicie a API:
 npm run dev:api
 ```
 
-O schema inicial separa `Card` (identidade lógica da carta, identificada pelo `oracle_id` da Scryfall) de `CardPrinting` (uma impressão específica, identificada pelo `id` da Scryfall).
+O schema separa `Card` (identidade lógica da carta, identificada pelo `oracle_id` da Scryfall) de `CardPrinting` (uma impressão específica, identificada pelo `id` da Scryfall). A camada de coleção utiliza `User` e `CollectionItem`: cada item pertence a um usuário e referencia uma impressão específica, mantendo quantidade, estado de conservação e acabamento.
 
 ### Endpoints disponíveis
 
@@ -125,4 +125,4 @@ O serviço Python possui ambiente e dependências próprios. Consulte [services/
 
 ## Status
 
-Fundação do monorepo com persistência PostgreSQL/Prisma, consulta de cartas cadastradas e importação individual de cartas e impressões pela Scryfall. Autenticação, sincronização em lote e reconhecimento visual real serão implementados incrementalmente.
+Fundação do monorepo com persistência PostgreSQL/Prisma, consulta de cartas cadastradas e importação individual de cartas e impressões pela Scryfall. Os modelos iniciais de usuário e coleção estão definidos no Prisma; autenticação, endpoints de coleção, sincronização em lote e reconhecimento visual real serão implementados incrementalmente.
