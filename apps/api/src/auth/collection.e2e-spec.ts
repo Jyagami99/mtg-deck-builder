@@ -9,7 +9,7 @@ if (!testDatabaseUrl) {
   );
 }
 
-const databaseName = new URL(testDatabaseUrl).pathname.replace(/^\\//, "");
+const databaseName = new URL(testDatabaseUrl).pathname.slice(1);
 if (!databaseName.endsWith("_test")) {
   throw new Error(
     "E2E tests are restricted to a database whose name ends with _test."
