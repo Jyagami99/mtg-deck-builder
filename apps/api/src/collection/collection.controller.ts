@@ -7,11 +7,13 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   Req,
   UseGuards
 } from "@nestjs/common";
 import { AuthenticatedRequest, JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { AddCollectionItemDto } from "./dto/add-collection-item.dto";
+import { ListCollectionQueryDto } from "./dto/list-collection-query.dto";
 import { UpdateCollectionItemDto } from "./dto/update-collection-item.dto";
 import { CollectionService } from "./collection.service";
 
@@ -21,8 +23,16 @@ export class CollectionController {
   constructor(private readonly collectionService: CollectionService) {}
 
   @Get()
-  findAll(@Req() request: AuthenticatedRequest) {
-    return this.collectionService.findAll(request.user.userId);
+  findAll(
+    @Req() request: AuthenticatedRequest,
+    @Query() query: ListCollectionQueryDto
+  ) {
+    return this.collectionService.findAll(request.user.userId, query);
+  }
+
+  @Get("stats")
+  getStats(@Req() request: AuthenticatedRequest) {
+    return this.collectionService.getStats(request.user.userId);
   }
 
   @Post("items")
