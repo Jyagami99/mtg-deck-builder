@@ -3,6 +3,7 @@ import { ConfigModule } from "@nestjs/config";
 import { AuthModule } from "./auth/auth.module";
 import { CardsModule } from "./cards/cards.module";
 import { CollectionModule } from "./collection/collection.module";
+import { DecksModule } from "./decks/decks.module";
 import { HealthModule } from "./health/health.module";
 import { PrismaModule } from "./prisma/prisma.module";
 
@@ -16,7 +17,8 @@ import { PrismaModule } from "./prisma/prisma.module";
     AuthModule,
     HealthModule,
     CardsModule,
-    CollectionModule
+    CollectionModule,
+    DecksModule
   ]
 })
 export class AppModule {}
