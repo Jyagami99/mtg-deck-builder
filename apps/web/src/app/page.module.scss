@@ -34,7 +34,7 @@ $muted: #a2a0aa;
 .success { border: 1px solid #385b45; color: #a9d8b6; background: #1b2a20; }
 .footer { max-width: 1320px; margin: 5rem auto 0; padding-top: 1.5rem; border-top: 1px solid $line; color: $muted; font-size: .75rem; span { color: $gold; padding: 0 .4rem; } }
 @media (max-width: 900px) { .addFields { grid-template-columns: repeat(2, minmax(0, 1fr)); .cardName { grid-column: 1 / -1; } .primaryButton { min-height: 42px; } } }
-@media (max-width: 560px) { .shell { padding: 0 1rem 1.5rem; } .authPanel { padding: 1.4rem; margin-top: 2.5rem; } .pageHeading { align-items: start; } .addFields { grid-template-columns: 1fr 1fr; } .card { grid-template-columns: 90px 1fr; img, .imageFallback { width: 90px; height: 132px; } } }
+@media (max-width: 560px) { .shell { padding: 0 1rem 1.5rem; } .authPanel { padding: 1.4rem; margin-top: 2.5rem; } .pageHeading { align-items: flex-start; } .addFields { grid-template-columns: 1fr 1fr; } .card { grid-template-columns: 90px 1fr; img, .imageFallback { width: 90px; height: 132px; } } }
 
 .statsGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 0 0 1.5rem; }
 .statCard { display: grid; gap: .35rem; padding: 1.15rem 1.25rem; border: 1px solid $line; border-radius: 12px; background: #1a1b21; span { color: #d5d2da; font-size: .82rem; } strong { color: $gold; font-size: 1.8rem; } small { color: $muted; font-size: .7rem; } }
@@ -45,6 +45,6 @@ $muted: #a2a0aa;
 .pagination { display: flex; align-items: center; justify-content: center; gap: 1.2rem; margin: 2rem 0; span { color: $muted; font-size: .85rem; } button:disabled { opacity: .4; cursor: not-allowed; } }
 .modalBackdrop { position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; padding: 1rem; background: #000a; }
 .editModal { display: grid; gap: 1rem; width: min(100%, 440px); padding: 1.5rem; border: 1px solid $line; border-radius: 14px; background: #1a1b21; box-shadow: 0 24px 80px #0009; label { display: grid; gap: .4rem; color: #d5d2da; font-size: .82rem; } input, select { width: 100%; padding: .8rem .9rem; border: 1px solid $line; border-radius: 8px; background: #111216; color: #f4f4f5; font: inherit; } }
-.modalHeading { display: flex; align-items: start; justify-content: space-between; gap: 1rem; h2 { margin: .35rem 0; } }
+.modalHeading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; h2 { margin: .35rem 0; } }
 @media (max-width: 900px) { .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .statsGrid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 560px) { .statsGrid { grid-template-columns: 1fr; } .filters { grid-template-columns: 1fr 1fr; } .searchField { grid-column: 1 / -1; } .pagination { gap: .6rem; } }
