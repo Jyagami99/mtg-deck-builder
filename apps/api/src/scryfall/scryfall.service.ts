@@ -33,6 +33,7 @@ export class ScryfallService {
         name: card.name,
         manaCost: card.mana_cost ?? null,
         colorIdentity: card.color_identity ?? [],
+        colorIdentityKnown: true,
         typeLine: card.type_line,
         oracleText: card.oracle_text ?? null
       },
@@ -40,6 +41,7 @@ export class ScryfallService {
         name: card.name,
         manaCost: card.mana_cost ?? null,
         colorIdentity: card.color_identity ?? [],
+        colorIdentityKnown: true,
         typeLine: card.type_line,
         oracleText: card.oracle_text ?? null
       }
