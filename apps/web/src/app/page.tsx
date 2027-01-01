@@ -131,11 +131,11 @@ export default function HomePage() {
     setError("");
     setMessage("");
     try {
-      const imported = await request<any>("/cards/import", {
+      const imported = await request<{ card: { id: string }; printing: { id: string } }>("/cards/import", {
         method: "POST",
         body: JSON.stringify({ name: cardName.trim() })
       });
-      const printingId = imported.printing?.id ?? imported.id;
+      const printingId = imported.printing.id;
       if (!printingId) throw new Error("A resposta da importação não contém o ID da impressão.");
       await request("/collection/items", {
         method: "POST",
