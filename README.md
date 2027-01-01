@@ -94,7 +94,8 @@ O schema separa `Card` (identidade lógica da carta, identificada pelo `oracle_i
 | POST | `/api/auth/register` | Cria uma conta e retorna um token JWT |
 | POST | `/api/auth/login` | Autentica e retorna um token JWT |
 | GET | `/api/auth/me` | Retorna o perfil associado ao token Bearer |
-| GET | `/api/collection` | Lista os itens da coleção do usuário autenticado |
+| GET | `/api/collection` | Lista itens com paginação e filtros `search`, `condition` e `finish` |
+| GET | `/api/collection/stats` | Retorna estatísticas agregadas da coleção |
 | POST | `/api/collection/items` | Adiciona uma impressão à coleção (incrementa quantidade se já existir a mesma combinação) |
 | PATCH | `/api/collection/items/:id` | Atualiza quantidade, condição ou acabamento |
 | DELETE | `/api/collection/items/:id` | Remove um item da coleção |
@@ -148,7 +149,7 @@ curl http://localhost:3001/api/auth/me \
   -H "Authorization: Bearer TOKEN"
 ```
 
-Senhas são armazenadas com Argon2id. O endpoint `/api/auth/me` exige um JWT válido. Todos os endpoints `/api/collection` também exigem `Authorization: Bearer TOKEN`. O identificador do usuário é obtido exclusivamente do token; não envie `userId` no corpo da requisição. Ao adicionar a mesma impressão com a mesma condição e acabamento, a quantidade existente é incrementada.
+Senhas são armazenadas com Argon2id. O endpoint `/api/auth/me` exige um JWT válido. Todos os endpoints `/api/collection` também exigem `Authorization: Bearer TOKEN`. O identificador do usuário é obtido exclusivamente do token; não envie `userId` no corpo da requisição. Ao adicionar a mesma impressão com a mesma condição e acabamento, a quantidade existente é incrementada. A listagem aceita `page`, `limit` (máximo 100), `search` (nome da carta), `condition` e `finish`. O endpoint `/api/collection/stats` retorna total de cartas físicas, registros únicos e agrupamentos por condição e acabamento.
 
 ## Princípios de arquitetura
 
