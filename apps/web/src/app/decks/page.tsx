@@ -7,12 +7,19 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api";
 const TOKEN_KEY = "mtg_deck_builder_access_token";
 
 type User = { id: string; email: string; displayName: string };
+type PrintingOption = {
+  id: string;
+  setCode: string;
+  collectorNumber: string;
+  language: string;
+  releasedAt?: string | null;
+};
 type DeckCard = {
   id: string;
   quantity: number;
   board: "MAINBOARD" | "SIDEBOARD" | "COMMANDER";
   card: { id: string; name: string; typeLine: string; manaCost?: string | null };
-  printing?: { id: string; setCode: string; collectorNumber: string } | null;
+  printing?: PrintingOption | null;
 };
 type Deck = {
   id: string;
@@ -77,6 +84,8 @@ export default function DecksPage() {
   const [editingCardId, setEditingCardId] = useState<string | null>(null);
   const [editingQuantity, setEditingQuantity] = useState(1);
   const [editingBoard, setEditingBoard] = useState<(typeof boards)[number]>("MAINBOARD");
+  const [editingPrintings, setEditingPrintings] = useState<PrintingOption[]>([]);
+  const [editingPrintingId, setEditingPrintingId] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -211,12 +220,27 @@ export default function DecksPage() {
     } finally { setBusy(false); }
   }
 
-  function startCardEdit(card: DeckCard) {
+  async function startCardEdit(card: DeckCard) {
+    if (!token) return;
     setEditingCardId(card.id);
     setEditingQuantity(card.quantity);
     setEditingBoard(card.board);
+    setEditingPrintingId(card.printing?.id ?? "");
+    setEditingPrintings([]);
     setError("");
     setMessage("");
+    setBusy(true);
+    try {
+      const detail = await api<{ printings: PrintingOption[] }>(
+        `/cards/${card.card.id}`, token
+      );
+      setEditingPrintings(detail.printings);
+    } catch (err) {
+      setEditingCardId(null);
+      setError(err instanceof Error ? err.message : "Não foi possível carregar as impressões da carta.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function saveCardEdit(event: FormEvent<HTMLFormElement>, card: DeckCard) {
@@ -226,7 +250,11 @@ export default function DecksPage() {
     try {
       await api<DeckCard>(`/decks/${selectedDeck.id}/cards/${card.id}`, token, {
         method: "PATCH",
-        body: JSON.stringify({ quantity: editingQuantity, board: editingBoard })
+        body: JSON.stringify({
+          quantity: editingQuantity,
+          board: editingBoard,
+          printingId: editingPrintingId || null
+        })
       });
       const [refreshed, refreshedStats, result] = await Promise.all([
         api<Deck>(`/decks/${selectedDeck.id}`, token),
@@ -375,6 +403,7 @@ export default function DecksPage() {
                       <strong>{card.card.name}</strong>
                       <label>Quantidade<input type="number" min={1} max={999} value={editingQuantity} onChange={event => setEditingQuantity(Number(event.target.value))} required /></label>
                       <label>Seção<select value={editingBoard} onChange={event => setEditingBoard(event.target.value as (typeof boards)[number])}>{boards.map(item => <option key={item} value={item}>{item}</option>)}</select></label>
+                      <label>Impressão<select value={editingPrintingId} onChange={event => setEditingPrintingId(event.target.value)}><option value="">Sem impressão selecionada</option>{editingPrintings.map(printing => <option key={printing.id} value={printing.id}>{printing.setCode.toUpperCase()} · #{printing.collectorNumber} · {printing.language.toUpperCase()}</option>)}</select></label>
                       <div className={styles.cardEditActions}>
                         <button className={styles.primaryButton} type="submit" disabled={busy}>Salvar</button>
                         <button className={styles.textButton} type="button" onClick={() => setEditingCardId(null)}>Cancelar</button>
