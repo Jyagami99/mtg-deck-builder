@@ -28,7 +28,7 @@ export class ScryfallService {
 
   async importCardByName(name: string) {
     const card = await this.fetchNamedCard(name.trim());
-    this.validateCard(card);
+    this.validateCanonicalCard(card);
 
     const savedCard = await this.prisma.card.upsert({
       where: { oracleId: card.oracle_id! },
@@ -69,9 +69,9 @@ export class ScryfallService {
       const result = await this.fetchPrintingsPage(nextPage);
 
       for (const printing of result.data) {
-        this.validateCard(printing);
+        this.validatePrinting(printing);
 
-        if (printing.oracle_id !== oracleId) {
+        if (printing.oracle_id && printing.oracle_id !== oracleId) {
           this.logger.warn(
             `Skipping Scryfall printing ${printing.id}: oracle_id mismatch.`
           );
@@ -240,7 +240,7 @@ export class ScryfallService {
     return payload as ScryfallCard;
   }
 
-  private validateCard(card: ScryfallCard): void {
+  private validateCanonicalCard(card: ScryfallCard): void {
     const requiredFields = [
       "id",
       "oracle_id",
@@ -251,6 +251,24 @@ export class ScryfallService {
       "lang"
     ] as const;
 
+    this.validateRequiredFields(card, requiredFields);
+  }
+
+  private validatePrinting(card: ScryfallCard): void {
+    const requiredFields = [
+      "id",
+      "set",
+      "collector_number",
+      "lang"
+    ] as const;
+
+    this.validateRequiredFields(card, requiredFields);
+  }
+
+  private validateRequiredFields(
+    card: ScryfallCard,
+    requiredFields: readonly (keyof ScryfallCard)[]
+  ): void {
     const missingFields = requiredFields.filter((field) => !card[field]);
 
     if (missingFields.length > 0) {
