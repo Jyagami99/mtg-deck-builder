@@ -100,7 +100,7 @@ export default function HomePage() {
 
   const loadCollection = useCallback(async (
     accessToken: string,
-    filters = { search, condition: conditionFilter, finish: finishFilter, page }
+    filters: { search: string; condition: string; finish: string; page: number }
   ) => {
     const params = new URLSearchParams({
       page: String(filters.page),
@@ -116,7 +116,7 @@ export default function HomePage() {
     setItems(collection.data);
     setPagination(collection.pagination);
     setStats(summary);
-  }, [search, conditionFilter, finishFilter, page]);
+  }, []);
 
   const authenticate = useCallback(async (accessToken: string) => {
     const profile = await request<User>("/auth/me", {}, accessToken);
@@ -138,7 +138,7 @@ export default function HomePage() {
   useEffect(() => {
     if (!token) return;
     const timer = window.setTimeout(() => {
-      loadCollection(token).catch(err => setError(err instanceof Error ? err.message : "Erro ao carregar coleção."));
+      loadCollection(token, { search, condition: conditionFilter, finish: finishFilter, page }).catch(err => setError(err instanceof Error ? err.message : "Erro ao carregar coleção."));
     }, 250);
     return () => window.clearTimeout(timer);
   }, [token, search, conditionFilter, finishFilter, page, loadCollection]);
@@ -176,7 +176,7 @@ export default function HomePage() {
         method: "POST",
         body: JSON.stringify({ printingId: imported.printing.id, quantity, condition, finish })
       }, token);
-      await loadCollection(token);
+      await loadCollection(token, { search, condition: conditionFilter, finish: finishFilter, page });
       setCardName(""); setQuantity(1); setMessage("Carta adicionada à coleção.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não foi possível adicionar a carta.");
