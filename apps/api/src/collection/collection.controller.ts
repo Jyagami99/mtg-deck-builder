@@ -1,0 +1,52 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Req,
+  UseGuards
+} from "@nestjs/common";
+import { AuthenticatedRequest, JwtAuthGuard } from "../auth/jwt-auth.guard";
+import { AddCollectionItemDto } from "./dto/add-collection-item.dto";
+import { UpdateCollectionItemDto } from "./dto/update-collection-item.dto";
+import { CollectionService } from "./collection.service";
+
+@Controller("collection")
+@UseGuards(JwtAuthGuard)
+export class CollectionController {
+  constructor(private readonly collectionService: CollectionService) {}
+
+  @Get()
+  findAll(@Req() request: AuthenticatedRequest) {
+    return this.collectionService.findAll(request.user.userId);
+  }
+
+  @Post("items")
+  add(
+    @Req() request: AuthenticatedRequest,
+    @Body() dto: AddCollectionItemDto
+  ) {
+    return this.collectionService.add(request.user.userId, dto);
+  }
+
+  @Patch("items/:id")
+  update(
+    @Req() request: AuthenticatedRequest,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body() dto: UpdateCollectionItemDto
+  ) {
+    return this.collectionService.update(request.user.userId, id, dto);
+  }
+
+  @Delete("items/:id")
+  remove(
+    @Req() request: AuthenticatedRequest,
+    @Param("id", new ParseUUIDPipe()) id: string
+  ) {
+    return this.collectionService.remove(request.user.userId, id);
+  }
+}
