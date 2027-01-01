@@ -1,5 +1,5 @@
 import { randomUUID } from "crypto";
-import * as request from "supertest";
+import request = require("supertest");
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 
@@ -76,15 +76,15 @@ describe("Authentication and collection (e2e)", () => {
   });
 
   afterAll(async () => {
-    if (userId) {
+    if (prisma && userId) {
       await prisma.collectionItem.deleteMany({ where: { userId } });
       await prisma.user.deleteMany({ where: { id: userId } });
     }
-    if (secondUserId) {
+    if (prisma && secondUserId) {
       await prisma.collectionItem.deleteMany({ where: { userId: secondUserId } });
       await prisma.user.deleteMany({ where: { id: secondUserId } });
     }
-    if (printingId) {
+    if (prisma && printingId) {
       const printing = await prisma.cardPrinting.findUnique({
         where: { id: printingId },
         select: { cardId: true }
