@@ -339,9 +339,9 @@ describe("DecksService", () => {
         manaCurve: [
           { manaValue: 0, label: "0", count: 0 },
           { manaValue: 1, label: "1", count: 0 },
-          { manaValue: 2, label: "2", count: 2 },
-          { manaValue: 3, label: "3", count: 1 },
-          { manaValue: 4, label: "4", count: 0 },
+          { manaValue: 2, label: "2", count: 0 },
+          { manaValue: 3, label: "3", count: 2 },
+          { manaValue: 4, label: "4", count: 1 },
           { manaValue: 5, label: "5", count: 0 },
           { manaValue: 6, label: "6", count: 0 },
           { manaValue: 7, label: "7+", count: 0 }
