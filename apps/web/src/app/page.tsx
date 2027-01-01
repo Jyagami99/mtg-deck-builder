@@ -234,7 +234,7 @@ export default function HomePage() {
     <main className={styles.shell}>
       <header className={styles.header}>
         <a className={styles.brand} href="/">MTG <span>DECK BUILDER</span></a>
-        {user && <div className={styles.account}><span>{user.displayName}</span><button className={styles.ghostButton} onClick={logout}>Sair</button></div>}
+        {user && <div className={styles.account}><span>{user.displayName}</span><a className={styles.ghostButton} href="/decks">Meus decks</a><button className={styles.ghostButton} onClick={logout}>Sair</button></div>}
       </header>
 
       {!user ? (
