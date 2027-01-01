@@ -241,15 +241,24 @@ export class ScryfallService {
   }
 
   private validateCard(card: ScryfallCard): void {
-    if (
-      !card.id ||
-      !card.oracle_id ||
-      !card.name ||
-      !card.type_line ||
-      !card.set ||
-      !card.collector_number ||
-      !card.lang
-    ) {
+    const requiredFields = [
+      "id",
+      "oracle_id",
+      "name",
+      "type_line",
+      "set",
+      "collector_number",
+      "lang"
+    ] as const;
+
+    const missingFields = requiredFields.filter((field) => !card[field]);
+
+    if (missingFields.length > 0) {
+      this.logger.error(
+        `Invalid Scryfall card. Missing fields: ${missingFields.join(", ")}. ` +
+          `Card: ${card.name ?? "unknown"} (${card.id ?? "unknown"}).`
+      );
+
       throw new BadGatewayException(
         "Scryfall returned a card with missing required fields."
       );
