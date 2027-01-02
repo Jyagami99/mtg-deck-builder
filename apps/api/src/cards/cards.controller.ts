@@ -5,12 +5,14 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
-  Query
+  Query,
+  UseGuards
 } from "@nestjs/common";
 import { CardsService } from "./cards.service";
 import { ListCardsQueryDto } from "./dto/list-cards-query.dto";
 import { ImportCardDto } from "../scryfall/dto/import-card.dto";
 import { ScryfallService } from "../scryfall/scryfall.service";
+import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 
 @Controller("cards")
 export class CardsController {
@@ -27,6 +29,12 @@ export class CardsController {
   @Post("import")
   importFromScryfall(@Body() body: ImportCardDto) {
     return this.scryfallService.importCardByName(body.name);
+  }
+
+  @Post(":id/printings-sync/retry")
+  @UseGuards(JwtAuthGuard)
+  retryPrintingsSync(@Param("id", new ParseUUIDPipe()) id: string) {
+    return this.scryfallService.retryPrintingsSync(id);
   }
 
   @Get(":id")
