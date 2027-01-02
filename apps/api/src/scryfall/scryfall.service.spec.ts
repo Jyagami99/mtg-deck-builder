@@ -95,11 +95,12 @@ describe("ScryfallService", () => {
     it("retries the retained failed job without creating a new job", async () => {
       const job = {
         getState: jest.fn().mockResolvedValue("failed"),
+        log: jest.fn().mockResolvedValue(1),
         retry: jest.fn().mockResolvedValue(undefined)
       };
       queueMock.getJob.mockResolvedValue(job);
 
-      await expect(service.retryPrintingsSync(cardId)).resolves.toEqual({
+      await expect(service.retryPrintingsSync(cardId, "user-db-id")).resolves.toEqual({
         jobId,
         state: "waiting"
       });
@@ -109,6 +110,9 @@ describe("ScryfallService", () => {
         select: { oracleId: true }
       });
       expect(queueMock.getJob).toHaveBeenCalledWith(jobId);
+      expect(job.log).toHaveBeenCalledWith(
+        "Manual retry requested by authenticated user user-db-id."
+      );
       expect(job.retry).toHaveBeenCalledWith("failed", { resetAttemptsMade: true });
       expect(queueMock.add).not.toHaveBeenCalled();
     });
@@ -116,7 +120,7 @@ describe("ScryfallService", () => {
     it("throws when the card does not exist", async () => {
       prismaMock.card.findUnique.mockResolvedValue(null);
 
-      await expect(service.retryPrintingsSync(cardId)).rejects.toThrow(NotFoundException);
+      await expect(service.retryPrintingsSync(cardId, "user-db-id")).rejects.toThrow(NotFoundException);
       expect(queueMock.getJob).not.toHaveBeenCalled();
     });
 
@@ -129,11 +133,12 @@ describe("ScryfallService", () => {
     it("rejects retry when the job is not failed", async () => {
       const job = {
         getState: jest.fn().mockResolvedValue("active"),
+        log: jest.fn().mockResolvedValue(1),
         retry: jest.fn()
       };
       queueMock.getJob.mockResolvedValue(job);
 
-      await expect(service.retryPrintingsSync(cardId)).rejects.toThrow(ConflictException);
+      await expect(service.retryPrintingsSync(cardId, "user-db-id")).rejects.toThrow(ConflictException);
       expect(job.retry).not.toHaveBeenCalled();
     });
 
@@ -142,6 +147,7 @@ describe("ScryfallService", () => {
         getState: jest.fn()
           .mockResolvedValueOnce("failed")
           .mockResolvedValueOnce("waiting"),
+        log: jest.fn().mockResolvedValue(1),
         retry: jest.fn().mockRejectedValue(new Error("job is not failed"))
       };
       queueMock.getJob.mockResolvedValue(job);
@@ -153,11 +159,12 @@ describe("ScryfallService", () => {
       const retryError = new Error("Redis unavailable");
       const job = {
         getState: jest.fn().mockResolvedValue("failed"),
+        log: jest.fn().mockResolvedValue(1),
         retry: jest.fn().mockRejectedValue(retryError)
       };
       queueMock.getJob.mockResolvedValue(job);
 
-      await expect(service.retryPrintingsSync(cardId)).rejects.toBe(retryError);
+      await expect(service.retryPrintingsSync(cardId, "user-db-id")).rejects.toBe(retryError);
     });
   });
 
