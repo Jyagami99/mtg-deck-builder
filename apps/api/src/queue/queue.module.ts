@@ -1,7 +1,10 @@
 import { Module } from "@nestjs/common";
 import { BullModule } from "@nestjs/bullmq";
 import { ConfigService } from "@nestjs/config";
-import { SCRYFALL_PRINTINGS_QUEUE } from "./queue.constants";
+import {
+  SCRYFALL_PRINTINGS_JOB_OPTIONS,
+  SCRYFALL_PRINTINGS_QUEUE
+} from "./queue.constants";
 
 @Module({
   imports: [
@@ -28,18 +31,7 @@ import { SCRYFALL_PRINTINGS_QUEUE } from "./queue.constants";
     }),
     BullModule.registerQueue({
       name: SCRYFALL_PRINTINGS_QUEUE,
-      defaultJobOptions: {
-        attempts: 5,
-        backoff: {
-          type: "exponential",
-          delay: 2000
-        },
-        removeOnComplete: {
-          age: 86400,
-          count: 1000
-        },
-        removeOnFail: false
-      }
+      defaultJobOptions: SCRYFALL_PRINTINGS_JOB_OPTIONS
     })
   ],
   exports: [BullModule]
