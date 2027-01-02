@@ -1,5 +1,6 @@
 import {
   BadGatewayException,
+  ConflictException,
   Inject,
   Injectable,
   OnModuleDestroy,
@@ -77,6 +78,47 @@ export class ScryfallService implements OnModuleDestroy {
     );
 
     return { card: savedCard, printing };
+  }
+
+  async retryPrintingsSync(cardId: string) {
+    const card = await this.prisma.card.findUnique({
+      where: { id: cardId },
+      select: { oracleId: true }
+    });
+
+    if (!card) {
+      throw new NotFoundException("Card was not found.");
+    }
+
+    const jobId = `scryfall-printings-${card.oracleId}`;
+    const job = await this.printingsQueue.getJob(jobId);
+
+    if (!job) {
+      throw new NotFoundException(
+        "No retained printing synchronization job was found."
+      );
+    }
+
+    const state = await job.getState();
+    if (state !== "failed") {
+      throw new ConflictException(
+        `Printing synchronization job cannot be retried while its state is "${state}".`
+      );
+    }
+
+    try {
+      await job.retry("failed");
+    } catch (error) {
+      const currentState = await job.getState();
+      if (currentState !== "failed") {
+        throw new ConflictException(
+          "Printing synchronization job is no longer available for retry."
+        );
+      }
+      throw error;
+    }
+
+    return { jobId, state: "waiting" as const };
   }
 
   async syncPrintings(cardId: string, oracleId: string): Promise<void> {
