@@ -348,8 +348,17 @@ export class ScryfallService implements OnModuleDestroy {
       local time = redis.call("TIME")
       local now = tonumber(time[1]) * 1000 + math.floor(tonumber(time[2]) / 1000)
       local next_at = tonumber(redis.call("GET", KEYS[1]) or "0")
+      local interval = tonumber(ARGV[1])
+
       local slot = math.max(now, next_at)
-      redis.call("SET", KEYS[1], slot + tonumber(ARGV[1]), "PX", tonumber(ARGV[1]) * 20)
+      local next_slot = slot + interval
+
+      -- Keep the key alive beyond the last reserved slot, with a safety margin.
+      local minimum_ttl = interval * 20
+      local reservation_ttl = next_slot - now + 1000
+      local ttl = math.max(minimum_ttl, reservation_ttl)
+
+      redis.call("SET", KEYS[1], next_slot, "PX", ttl)
       return slot - now
       `,
       1,
