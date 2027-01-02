@@ -13,9 +13,18 @@ export class ScryfallPrintingsProcessor extends WorkerHost {
   }
 
   async process(job: Job<ScryfallPrintingsJob>): Promise<void> {
-    await this.scryfallService.syncPrintings(
-      job.data.cardId,
-      job.data.oracleId
-    );
+    await job.log("Printing synchronization started.");
+
+    try {
+      await this.scryfallService.syncPrintings(
+        job.data.cardId,
+        job.data.oracleId
+      );
+      await job.log("Printing synchronization completed.");
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      await job.log(`Printing synchronization failed: ${reason}`);
+      throw error;
+    }
   }
 }
