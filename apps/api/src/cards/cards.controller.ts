@@ -12,8 +12,8 @@ import {
 import { CardsService } from "./cards.service";
 import { ListCardsQueryDto } from "./dto/list-cards-query.dto";
 import { ImportCardDto } from "../scryfall/dto/import-card.dto";
-import { ScryfallService } from "../scryfall/scryfall.service";
 import { AuthenticatedRequest, JwtAuthGuard } from "../auth/jwt-auth.guard";
+import { ScryfallService } from "../scryfall/scryfall.service";
 
 @Controller("cards")
 export class CardsController {
