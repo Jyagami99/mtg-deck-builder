@@ -115,7 +115,9 @@ describe("ScryfallService", () => {
       expect(job.log).toHaveBeenCalledWith(
         "Manual retry requested by authenticated user user-db-id."
       );
-      expect(job.retry).toHaveBeenCalledWith("failed", { resetAttemptsMade: true });
+      expect(job.retry).toHaveBeenCalledWith("failed", {
+        resetAttemptsMade: true
+      });
       expect(queueMock.add).not.toHaveBeenCalled();
     });
 
@@ -131,7 +133,9 @@ describe("ScryfallService", () => {
     it("throws when no retained job exists", async () => {
       queueMock.getJob.mockResolvedValue(undefined);
 
-      await expect(service.retryPrintingsSync(cardId, "user-db-id")).rejects.toThrow(NotFoundException);
+      await expect(
+        service.retryPrintingsSync(cardId, "user-db-id")
+      ).rejects.toThrow(NotFoundException);
     });
 
     it("rejects retry when the job is not failed", async () => {
@@ -158,7 +162,9 @@ describe("ScryfallService", () => {
       };
       queueMock.getJob.mockResolvedValue(job);
 
-      await expect(service.retryPrintingsSync(cardId, "user-db-id")).rejects.toThrow(ConflictException);
+      await expect(
+        service.retryPrintingsSync(cardId, "user-db-id")
+      ).rejects.toThrow(ConflictException);
     });
 
     it("propagates retry errors while the job remains failed", async () => {
