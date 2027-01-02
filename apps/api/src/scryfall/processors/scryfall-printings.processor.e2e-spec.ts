@@ -90,7 +90,7 @@ describe("ScryfallPrintingsProcessor (BullMQ integration)", () => {
         "card-db-id",
         "oracle-id"
       );
-      const logs = await persistedJob!.getLogs();
+      const logs = await queue.getJobLogs(persistedJob!.id!);
       expect(logs.logs).toContain("Printing synchronization started.");
       expect(logs.logs).toContain(
         "Printing synchronization failed: temporary Scryfall failure"
