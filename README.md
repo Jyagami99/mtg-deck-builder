@@ -82,7 +82,7 @@ A importação por nome consulta a Scryfall, persiste a carta canônica e sua im
 
 A fila `scryfall-printings` utiliza Redis e está configurada com até cinco tentativas, backoff exponencial com atraso inicial de 2 segundos e retenção dos jobs que falharam para inspeção. Os jobs concluídos são removidos após 24 horas ou quando a fila ultrapassa o limite de 1.000 jobs retidos.
 
-As chamadas à Scryfall passam por um rate limiter distribuído implementado com script Lua no Redis. O script usa o relógio do próprio Redis e reserva slots atomicamente, com intervalo configurado de 100 ms entre requisições, inclusive quando há múltiplos processos ou workers.
+As chamadas à Scryfall passam por um rate limiter distribuído implementado com script Lua no Redis. O script usa o relógio do próprio Redis e reserva slots atomicamente, com intervalo configurado de 100 ms entre requisições, inclusive quando há múltiplos processos ou workers. O TTL da chave é calculado dinamicamente para permanecer válido até pelo menos 1 segundo após o último slot reservado, mantendo também um TTL mínimo de 2 segundos. Isso evita que a chave expire enquanto ainda há requisições aguardando seus horários reservados.
 
 Se a sincronização de impressões terminar em estado `failed`, um usuário autenticado pode solicitar uma nova tentativa:
 
