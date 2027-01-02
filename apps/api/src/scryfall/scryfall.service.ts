@@ -122,7 +122,7 @@ export class ScryfallService implements OnModuleDestroy {
       throw error;
     }
 
-    return { jobId, state: "waiting" as const };
+    return { jobId, status: "retry_requested" as const };
   }
 
   async syncPrintings(cardId: string, oracleId: string): Promise<void> {
