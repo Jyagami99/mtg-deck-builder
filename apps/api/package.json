@@ -29,7 +29,8 @@
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "@nestjs/bullmq": "^11.0.5",
-    "bullmq": "^6.9.13"
+    "bullmq": "^6.9.13",
+    "ioredis": "^5.4.2"
   },
   "devDependencies": {
     "@nestjs/cli": "^10.4.0",
