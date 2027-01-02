@@ -1,6 +1,8 @@
 import {
   BadGatewayException,
+  Inject,
   Injectable,
+  OnModuleDestroy,
   Logger,
   NotFoundException,
   ServiceUnavailableException
@@ -9,6 +11,7 @@ import { InjectQueue } from "@nestjs/bullmq";
 import { ConfigService } from "@nestjs/config";
 import { Prisma } from "@prisma/client";
 import { Queue } from "bullmq";
+import Redis from "ioredis";
 import { PrismaService } from "../prisma/prisma.service";
 import { SCRYFALL_PRINTINGS_QUEUE } from "../queue/queue.constants";
 import {
@@ -17,13 +20,15 @@ import {
   ScryfallSearchResponse
 } from "./scryfall.types";
 
+export const SCRYFALL_REDIS = "SCRYFALL_REDIS";
+
 export interface ScryfallPrintingsJob {
   cardId: string;
   oracleId: string;
 }
 
 @Injectable()
-export class ScryfallService {
+export class ScryfallService implements OnModuleDestroy {
   private readonly logger = new Logger(ScryfallService.name);
   private readonly baseUrl = "https://api.scryfall.com";
 
@@ -31,7 +36,9 @@ export class ScryfallService {
     private readonly config: ConfigService,
     private readonly prisma: PrismaService,
     @InjectQueue(SCRYFALL_PRINTINGS_QUEUE)
-    private readonly printingsQueue: Queue<ScryfallPrintingsJob>
+    private readonly printingsQueue: Queue<ScryfallPrintingsJob>,
+    @Inject(SCRYFALL_REDIS)
+    private readonly redis: Redis
   ) {}
 
   async importCardByName(name: string) {
@@ -290,8 +297,7 @@ export class ScryfallService {
   }
 
   private async waitForRateLimit(): Promise<void> {
-    const redis = await this.printingsQueue.client;
-    const waitMs = (await redis.eval(
+    const waitMs = (await this.redis.eval(
       `
       local time = redis.call("TIME")
       local now = tonumber(time[1]) * 1000 + math.floor(tonumber(time[2]) / 1000)
@@ -308,5 +314,9 @@ export class ScryfallService {
     if (waitMs > 0) {
       await new Promise((resolve) => setTimeout(resolve, waitMs));
     }
+  }
+
+  async onModuleDestroy(): Promise<void> {
+    await this.redis.quit();
   }
 }
