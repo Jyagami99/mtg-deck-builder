@@ -6,6 +6,7 @@ import { CollectionModule } from "./collection/collection.module";
 import { DecksModule } from "./decks/decks.module";
 import { HealthModule } from "./health/health.module";
 import { PrismaModule } from "./prisma/prisma.module";
+import { QueueModule } from "./queue/queue.module";
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { PrismaModule } from "./prisma/prisma.module";
       isGlobal: true,
       envFilePath: ["../../.env", ".env"]
     }),
+    QueueModule,
     PrismaModule,
     AuthModule,
     HealthModule,
