@@ -106,7 +106,9 @@ export class ScryfallService implements OnModuleDestroy {
       );
     }
 
-    await job.log(`Manual retry requested by authenticated user ${requestedByUserId}.`);
+    await job.log(
+      `Manual retry requested by authenticated user ${requestedByUserId}.`
+    );
 
     try {
       await job.retry("failed", { resetAttemptsMade: true });
