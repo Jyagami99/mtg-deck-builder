@@ -107,7 +107,7 @@ export class ScryfallService implements OnModuleDestroy {
     }
 
     try {
-      await job.retry("failed");
+      await job.retry("failed", { resetAttemptsMade: true });
     } catch (error) {
       const currentState = await job.getState();
       if (currentState !== "failed") {
