@@ -103,4 +103,75 @@ describe("ScryfallPrintingsProcessor (BullMQ integration)", () => {
       await queue.close();
     }
   });
+  it("manually retries an exhausted failed job with a fresh attempt allowance", async () => {
+    const queueName = `${SCRYFALL_PRINTINGS_QUEUE}-manual-retry-e2e-${process.pid}`;
+    const connection = getRedisConnection();
+    const queue = new Queue<ScryfallPrintingsJob>(queueName, {
+      connection,
+      defaultJobOptions: SCRYFALL_PRINTINGS_JOB_OPTIONS
+    });
+    const queueEvents = new QueueEvents(queueName, { connection });
+
+    const syncPrintings = jest
+      .fn<Promise<void>, [string, string]>()
+      .mockRejectedValueOnce(new Error("temporary Scryfall failure"))
+      .mockResolvedValue(undefined);
+    const processor = new ScryfallPrintingsProcessor({
+      syncPrintings
+    } as unknown as ScryfallService);
+    const worker = new Worker<ScryfallPrintingsJob>(
+      queueName,
+      (job) => processor.process(job),
+      { connection }
+    );
+
+    try {
+      await Promise.all([
+        queue.waitUntilReady(),
+        queueEvents.waitUntilReady(),
+        worker.waitUntilReady()
+      ]);
+
+      const failedJobIdPromise = new Promise<string>((resolve) => {
+        queueEvents.on("failed", ({ jobId }) => resolve(jobId));
+      });
+      const job = await queue.add(
+        "sync-printings",
+        { cardId: "card-db-id", oracleId: "oracle-id" },
+        { jobId: "manual-retry-job", attempts: 1, removeOnFail: false }
+      );
+
+      const failedJobId = await failedJobIdPromise;
+      expect(failedJobId).toBe(job.id);
+
+      const failedJob = await Job.fromId<ScryfallPrintingsJob>(
+        queue,
+        failedJobId
+      );
+      expect(failedJob).not.toBeNull();
+      expect(await failedJob!.getState()).toBe("failed");
+
+      const completedPromise = new Promise<void>((resolve) => {
+        queueEvents.on("completed", ({ jobId }) => {
+          if (jobId === failedJobId) resolve();
+        });
+      });
+
+      await failedJob!.retry("failed", { resetAttemptsMade: true });
+      await completedPromise;
+
+      const retriedJob = await Job.fromId<ScryfallPrintingsJob>(
+        queue,
+        failedJobId
+      );
+      expect(await retriedJob!.getState()).toBe("completed");
+      expect(syncPrintings).toHaveBeenCalledTimes(2);
+    } finally {
+      await worker.close();
+      await queueEvents.close();
+      await queue.obliterate({ force: true });
+      await queue.close();
+    }
+  });
+
 });
