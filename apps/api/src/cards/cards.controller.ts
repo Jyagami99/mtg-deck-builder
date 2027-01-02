@@ -2,6 +2,8 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseUUIDPipe,
   Post,
@@ -33,6 +35,7 @@ export class CardsController {
   }
 
   @Post(":id/printings-sync/retry")
+  @HttpCode(HttpStatus.ACCEPTED)
   @UseGuards(JwtAuthGuard)
   retryPrintingsSync(
     @Param("id", new ParseUUIDPipe()) id: string,
