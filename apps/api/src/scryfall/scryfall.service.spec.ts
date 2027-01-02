@@ -109,7 +109,7 @@ describe("ScryfallService", () => {
         select: { oracleId: true }
       });
       expect(queueMock.getJob).toHaveBeenCalledWith(jobId);
-      expect(job.retry).toHaveBeenCalledWith("failed");
+      expect(job.retry).toHaveBeenCalledWith("failed", { resetAttemptsMade: true });
       expect(queueMock.add).not.toHaveBeenCalled();
     });
 
