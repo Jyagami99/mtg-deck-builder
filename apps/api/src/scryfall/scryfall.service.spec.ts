@@ -30,7 +30,11 @@ describe("ScryfallService", () => {
     card: { upsert: jest.fn() },
     cardPrinting: { upsert: jest.fn() }
   };
-  const queueMock = { add: jest.fn(), client: Promise.resolve({ eval: jest.fn() }) };
+  const queueMock = { add: jest.fn() };
+  const redisMock = {
+    eval: jest.fn().mockResolvedValue(0),
+    quit: jest.fn().mockResolvedValue("OK")
+  };
 
   let service: ScryfallService;
   let fetchSpy: jest.SpyInstance;
@@ -46,13 +50,12 @@ describe("ScryfallService", () => {
     jest.resetAllMocks();
     configMock.get.mockReturnValue("TestAgent/1.0");
     queueMock.add.mockResolvedValue({});
-    queueMock.client = Promise.resolve({
-      eval: jest.fn().mockResolvedValue(0)
-    });
+    redisMock.eval.mockResolvedValue(0);
     service = new ScryfallService(
       configMock as unknown as ConfigService,
       prismaMock as unknown as PrismaService,
-      queueMock as never
+      queueMock as never,
+      redisMock as never
     );
     fetchSpy = jest.spyOn(global, "fetch");
   });
