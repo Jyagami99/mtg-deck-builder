@@ -1,5 +1,6 @@
 import {
   BadGatewayException,
+  ConflictException,
   NotFoundException,
   ServiceUnavailableException
 } from "@nestjs/common";
@@ -27,10 +28,10 @@ describe("ScryfallService", () => {
 
   const configMock = { get: jest.fn() };
   const prismaMock = {
-    card: { upsert: jest.fn() },
+    card: { upsert: jest.fn(), findUnique: jest.fn() },
     cardPrinting: { upsert: jest.fn() }
   };
-  const queueMock = { add: jest.fn() };
+  const queueMock = { add: jest.fn(), getJob: jest.fn() };
   const redisMock = {
     eval: jest.fn().mockResolvedValue(0),
     quit: jest.fn().mockResolvedValue("OK")
@@ -81,6 +82,83 @@ describe("ScryfallService", () => {
       { cardId: savedCard.id, oracleId: card.oracle_id },
       { jobId: "scryfall-printings-oracle-uuid" }
     );
+  });
+
+  describe("retryPrintingsSync", () => {
+    const cardId = "card-db-id";
+    const jobId = "scryfall-printings-oracle-uuid";
+
+    beforeEach(() => {
+      prismaMock.card.findUnique.mockResolvedValue({ oracleId: "oracle-uuid" });
+    });
+
+    it("retries the retained failed job without creating a new job", async () => {
+      const job = {
+        getState: jest.fn().mockResolvedValue("failed"),
+        retry: jest.fn().mockResolvedValue(undefined)
+      };
+      queueMock.getJob.mockResolvedValue(job);
+
+      await expect(service.retryPrintingsSync(cardId)).resolves.toEqual({
+        jobId,
+        state: "waiting"
+      });
+
+      expect(prismaMock.card.findUnique).toHaveBeenCalledWith({
+        where: { id: cardId },
+        select: { oracleId: true }
+      });
+      expect(queueMock.getJob).toHaveBeenCalledWith(jobId);
+      expect(job.retry).toHaveBeenCalledWith("failed");
+      expect(queueMock.add).not.toHaveBeenCalled();
+    });
+
+    it("throws when the card does not exist", async () => {
+      prismaMock.card.findUnique.mockResolvedValue(null);
+
+      await expect(service.retryPrintingsSync(cardId)).rejects.toThrow(NotFoundException);
+      expect(queueMock.getJob).not.toHaveBeenCalled();
+    });
+
+    it("throws when no retained job exists", async () => {
+      queueMock.getJob.mockResolvedValue(undefined);
+
+      await expect(service.retryPrintingsSync(cardId)).rejects.toThrow(NotFoundException);
+    });
+
+    it("rejects retry when the job is not failed", async () => {
+      const job = {
+        getState: jest.fn().mockResolvedValue("active"),
+        retry: jest.fn()
+      };
+      queueMock.getJob.mockResolvedValue(job);
+
+      await expect(service.retryPrintingsSync(cardId)).rejects.toThrow(ConflictException);
+      expect(job.retry).not.toHaveBeenCalled();
+    });
+
+    it("returns a conflict if another request changes the job state during retry", async () => {
+      const job = {
+        getState: jest.fn()
+          .mockResolvedValueOnce("failed")
+          .mockResolvedValueOnce("waiting"),
+        retry: jest.fn().mockRejectedValue(new Error("job is not failed"))
+      };
+      queueMock.getJob.mockResolvedValue(job);
+
+      await expect(service.retryPrintingsSync(cardId)).rejects.toThrow(ConflictException);
+    });
+
+    it("propagates retry errors while the job remains failed", async () => {
+      const retryError = new Error("Redis unavailable");
+      const job = {
+        getState: jest.fn().mockResolvedValue("failed"),
+        retry: jest.fn().mockRejectedValue(retryError)
+      };
+      queueMock.getJob.mockResolvedValue(job);
+
+      await expect(service.retryPrintingsSync(cardId)).rejects.toBe(retryError);
+    });
   });
 
   it("fetches every printing page and upserts all unique printings", async () => {
