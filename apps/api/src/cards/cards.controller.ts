@@ -6,13 +6,14 @@ import {
   ParseUUIDPipe,
   Post,
   Query,
+  Req,
   UseGuards
 } from "@nestjs/common";
 import { CardsService } from "./cards.service";
 import { ListCardsQueryDto } from "./dto/list-cards-query.dto";
 import { ImportCardDto } from "../scryfall/dto/import-card.dto";
 import { ScryfallService } from "../scryfall/scryfall.service";
-import { JwtAuthGuard } from "../auth/jwt-auth.guard";
+import { AuthenticatedRequest, JwtAuthGuard } from "../auth/jwt-auth.guard";
 
 @Controller("cards")
 export class CardsController {
@@ -33,8 +34,11 @@ export class CardsController {
 
   @Post(":id/printings-sync/retry")
   @UseGuards(JwtAuthGuard)
-  retryPrintingsSync(@Param("id", new ParseUUIDPipe()) id: string) {
-    return this.scryfallService.retryPrintingsSync(id);
+  retryPrintingsSync(
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Req() request: AuthenticatedRequest
+  ) {
+    return this.scryfallService.retryPrintingsSync(id, request.user.userId);
   }
 
   @Get(":id")
