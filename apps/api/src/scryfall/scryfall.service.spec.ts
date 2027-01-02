@@ -104,7 +104,7 @@ describe("ScryfallService", () => {
         service.retryPrintingsSync(cardId, "user-db-id")
       ).resolves.toEqual({
         jobId,
-        state: "waiting"
+        status: "retry_requested"
       });
 
       expect(prismaMock.card.findUnique).toHaveBeenCalledWith({
