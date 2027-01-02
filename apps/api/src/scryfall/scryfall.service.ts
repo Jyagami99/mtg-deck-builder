@@ -80,7 +80,7 @@ export class ScryfallService implements OnModuleDestroy {
     return { card: savedCard, printing };
   }
 
-  async retryPrintingsSync(cardId: string) {
+  async retryPrintingsSync(cardId: string, requestedByUserId: string) {
     const card = await this.prisma.card.findUnique({
       where: { id: cardId },
       select: { oracleId: true }
@@ -105,6 +105,8 @@ export class ScryfallService implements OnModuleDestroy {
         `Printing synchronization job cannot be retried while its state is "${state}".`
       );
     }
+
+    await job.log(`Manual retry requested by authenticated user ${requestedByUserId}.`);
 
     try {
       await job.retry("failed", { resetAttemptsMade: true });
